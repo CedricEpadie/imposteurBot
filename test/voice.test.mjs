@@ -43,3 +43,31 @@ test('partie complète : le présentateur parle à chaque moment fort', async ()
   assert.ok(await b.waitFor(/FIN DE PARTIE/, 20000))
   assert.match(b.last(/FIN DE PARTIE/), /🎙️/, 'commentaire de victoire')
 })
+
+test('voix de fête : chaque fête a ses phrases, sans « imposteur », avec le suspense du dépouillement', async () => {
+  const { FESTIVE } = await import('../src/game/voice-fetes.js')
+  const { THEMES } = await import('../src/render/seasonal.js')
+  const { config } = await import('../src/config.js')
+  assert.deepEqual(Object.keys(FESTIVE).sort(), Object.keys(THEMES).sort(), 'une voix par thème de fête')
+  for (const [fete, moments] of Object.entries(FESTIVE)) {
+    for (const m of ['open', 'cluesStart', 'discuss', 'voteStart', 'counting', 'unmasked', 'wrongAccuse', 'civilsWin', 'imposterWin']) assert.ok(moments[m]?.length, `${fete} : ${m} manquant`)
+    for (const [moment, pool] of Object.entries(moments)) {
+      assert.ok(Object.hasOwn(VOICE, moment), `${fete} : moment inconnu ${moment}`)
+      for (const p of pool) {
+        const text = typeof p === 'function' ? p('@237600000001') : p
+        assert.ok(text.length > 15)
+        assert.doesNotMatch(text, /imposteur/i, `${fete}/${moment} : « ${text} »`)
+        if (moment === 'counting') assert.match(text, /dépouillement en cours/i)
+        if (typeof p === 'function') assert.match(text, /@237600000001/)
+      }
+    }
+  }
+  // Pendant une fête on entend des phrases de fête ; hors fête, jamais
+  config.theme = 'ramadan'
+  const heard = new Set(Array.from({ length: 80 }, () => phrase('open')))
+  assert.ok([...heard].some((x) => FESTIVE.ramadan.open.includes(x)), 'phrases de fête utilisées')
+  assert.ok([...heard].some((x) => VOICE.open.includes(x)), 'la voix habituelle reste présente')
+  config.theme = 'none'
+  assert.ok(Array.from({ length: 60 }, () => phrase('open')).every((x) => VOICE.open.includes(x)))
+  config.theme = 'auto'
+})

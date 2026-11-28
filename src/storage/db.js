@@ -58,6 +58,14 @@ const MIGRATIONS = [
   ALTER TABLE results ADD COLUMN tracking INTEGER NOT NULL DEFAULT 0;
   UPDATE results SET tracking = 1 WHERE clues + missed > 0;
   `,
+  `
+  -- v1.12 : équilibre des paires de mots (tous groupes confondus) : combien de parties, qui a gagné
+  CREATE TABLE pair_stats (
+    pair      TEXT PRIMARY KEY,   -- empreinte de la paire (voir game/words.js, pairHash)
+    games     INTEGER NOT NULL DEFAULT 0,
+    imp_wins  INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ]
 
 let db = null

@@ -164,6 +164,7 @@ Réservées au compte du bot et aux numéros listés dans `ADMIN_NUMBERS` (`.env
 | `/top` · `/top global` | classement de la semaine · depuis le début |
 | `/stats [@joueur]` · `/stats global` | statistiques de la semaine · depuis le début |
 | `/defis` | les trois défis de la semaine et ta progression |
+| `/records` | le panthéon du groupe (records à vie) |
 | `/imposteur ajouter …` / `reset` | admin : ajouter des mots / effacer les scores |
 | `/imposteur aide` | règles |
 
@@ -326,3 +327,16 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 - **`/top` tague tout le groupe sans @ visible** (`whatsapp/members.js`) : la légende de l'image n'a aucun @, mais tous les membres sont mentionnés (liste du groupe mise en cache 10 min).
   Si WhatsApp ne donne pas la liste, repli sur les joueurs du classement.
 - **CI/CD** : un seul workflow `.github/workflows/deploy.yml` (tests → image Docker → mise à jour du serveur sur `master`).
+
+
+## Mots équilibrés, panthéon, voix de fête (v1.12)
+
+- **Mots plus fins** (`game/balance.js`) : chaque partie terminée alimente la table `pair_stats` (migration 4, tous groupes confondus) : combien de fois la paire a été jouée, combien de fois l'imposteur a gagné.
+  Une paire qui s'écarte du taux moyen (trop évidente pour les civils, ou trop vague) est **tirée moins souvent** dans sa catégorie : poids = 1 − 3 × écart (lissé, donc peu de parties = pas de jugement hâtif),
+  jamais sous 0,15 ; une paire franchement extrême (≥ 20 parties, écart ≥ 25 points) tombe à 0,05. Rien n'est supprimé : les packs restent intacts. Une éjection pour silence n'est pas comptée (elle ne dit rien sur les mots).
+  `npm run mots` (dans le conteneur : `docker compose exec imposteur npm run mots`) liste les paires les plus déséquilibrées, à corriger dans les packs.
+- **Panthéon** (`/records`, `storage/records.js`, `render/records.js`) : records à vie du groupe calculés depuis l'historique, sans rien stocker de plus : plus longue série de victoires, plus gros score en une partie,
+  meilleure semaine, plus grand bluff (victoire d'imposteur dans la plus grande partie, 4 joueurs minimum), meilleur flair en une partie, roi du vol de mots, plus de MVP, plus de jours de suite, plus de parties.
+  Les ex æquo sont tous cités ; un record n'apparaît qu'à partir d'un seuil minimum. **Quand un record tombe**, la fin de partie l'annonce (2 au plus par partie ; jamais les tout premiers records d'un groupe).
+- **Voix de fête** (`game/voice-fetes.js`) : pendant chaque fête (Ramadan, Aïd, Tabaski, Pâques, Noël, Nouvel An, Halloween, Saint-Valentin, fête de l'Unité), une phrase sur deux du présentateur vient de la voix de fête :
+  ouverture, indices, débat, vote, dépouillement, joueur démasqué ou accusé à tort, victoire. Les moments absents gardent la voix habituelle. Mêmes règles que la voix normale (jamais le mot « imposteur », jamais deux fois de suite la même phrase).

@@ -3,7 +3,7 @@ import { config } from '../config.js'
 import { shuffle } from '../core/utils.js'
 import { randInt, weightedSample } from '../core/random.js'
 import { imposterWeights } from './fairness.js'
-import { pickPair } from './words.js'
+import { pickPairInfo } from './words.js'
 import { alivePlayers } from './players.js'
 
 const { rounds } = config
@@ -18,10 +18,11 @@ export const imposterCount = (g) => {
 const lastFirst = new Map() // groupe → numéro du dernier premier orateur
 
 export const setupGame = (g) => {
-  const [category, word, closeWord] = pickPair(g.key)
-  g.category = category
-  g.word = word // mot des civils
-  g.closeWord = closeWord // mot proche de l’imposteur (utilisé par certains modes seulement)
+  const pair = pickPairInfo(g.key)
+  g.category = pair.cat
+  g.word = pair.civil // mot des civils
+  g.closeWord = pair.close // mot proche de l’imposteur (utilisé par certains modes seulement)
+  g.pairHash = pair.hash // pour les statistiques d’équilibre (balance.js)
   // tirage pondéré : qui l’a été récemment a moins de chances de l’être encore (voir fairness.js)
   const weights = imposterWeights(g.key, g.players)
   g.imposters = weightedSample(g.players, (p) => weights.get(p), imposterCount(g))

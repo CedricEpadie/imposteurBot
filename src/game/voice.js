@@ -5,6 +5,8 @@
 // Pour ajouter ou changer une phrase, modifie simplement les listes ci-dessous. Une entrée peut être un texte ou une fonction
 // (arguments selon le moment, voir les appels). `host(moment, ...args)` renvoie la ligne prête à insérer, préfixée de 🎙️.
 import crypto from 'node:crypto'
+import { FESTIVE } from './voice-fetes.js'
+import { activeTheme } from '../render/seasonal.js'
 
 // Tirage PROPRE à la voix (cryptographique) : le choix d'une phrase ne touche jamais à l'aléa du jeu (rôles, mots, ordre de passage)
 const randInt = (n) => crypto.randomInt(n)
@@ -132,13 +134,21 @@ export const VOICE = {
   eliminatedImposter: ['Un menteur de moins !', 'Joli coup de filet !', 'Bien joué, le groupe flaire la bonne piste !'],
 }
 
+// Pendant une fête, une phrase sur deux vient de la voix de fête (voice-fetes.js) quand elle existe pour ce moment
+const FESTIVE_SHARE = 0.5
+const poolFor = (moment) => {
+  const festive = FESTIVE[activeTheme()]?.[moment]
+  return festive?.length && rand() < FESTIVE_SHARE ? festive : VOICE[moment]
+}
+
 // Choisit une phrase du moment `moment` (jamais la même deux fois de suite)
 export const phrase = (moment, ...args) => {
-  const pool = VOICE[moment]
+  const pool = poolFor(moment)
   if (!pool?.length) return ''
   let i = randInt(pool.length)
-  if (pool.length > 1 && i === lastIdx.get(moment)) i = (i + 1 + randInt(pool.length - 1)) % pool.length
-  lastIdx.set(moment, i)
+  const slot = pool === VOICE[moment] ? moment : `${moment}:fête` // mémoire séparée pour la voix de fête
+  if (pool.length > 1 && i === lastIdx.get(slot)) i = (i + 1 + randInt(pool.length - 1)) % pool.length
+  lastIdx.set(slot, i)
   const p = pool[i]
   return typeof p === 'function' ? p(...args) : p
 }

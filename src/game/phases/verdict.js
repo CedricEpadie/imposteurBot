@@ -17,6 +17,8 @@ import { gameRecap } from '../recap.js'
 import { setupManche } from '../round.js'
 import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
+import { recordPair } from '../balance.js'
+import { groupRecords, brokenRecords } from '../../storage/records.js'
 import { completeChallenges } from '../challenges.js'
 import { titlesOf, nicknameOf, MIN_GAMES } from '../titles.js'
 import { askTurn } from './clues.js'
@@ -182,11 +184,14 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   const totals = new Map() // numéro → total de points après la partie
   try {
     const before = groupStats(key)
+    const recordsBefore = groupRecords(key)
     recordGame(key, g.gameId, rows)
+    if (!g.ejected || ![...g.ejected].some((p) => isImposter(g, p))) recordPair(g.pairHash, winner) // une éjection pour silence ne dit rien sur les mots
     const challenges = completeChallenges(key, g.players) // défis de la semaine relevés (avant le calcul des titres : « Chasseur de défis »)
     const after = groupStats(key)
     for (const r of rows) if (after.has(r.num)) totals.set(r.num, after.get(r.num).points)
-    news = [...progress(g, before, after), ...challenges]
+    const broken = brokenRecords(recordsBefore, groupRecords(key)).slice(0, 2).map((r) => `🏛️ *Nouveau record* — ${r.title} : ${r.holders.map((h) => tag(h.jid)).join(' & ')} (${r.text}), l’ancien était à ${r.previous.value} !`)
+    news = [...progress(g, before, after), ...challenges, ...broken]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }
@@ -198,7 +203,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   const bilan = `${winLine}\n${host(winner === 'civils' ? 'civilsWin' : 'imposterWin')}\n${reason}\n\n${ie(g, '🥷 Imposteur', '🥷 Imposteurs')} : ${imps}\n${getMode(g.mode).reveal(g)}`
   const recap = `📜 *Récap des indices*\n${gameRecap(g)}`
   const newsText = news.length ? `\n\n${news.join('\n')}` : ''
-  const commands = `${newsText}\n\n🏆 *${P}imposteur top* : classement • *${P}imposteur stats* : tes stats • Rejouer : *${P}imposteur*`
+  const commands = `${newsText}\n\n🏆 *${P}top* : classement • *${P}stats* : tes stats • *${P}records* : panthéon • Rejouer : *${P}imposteur*`
 
   await typing(key, 1500)
   // Bilan en image (vainqueur, imposteurs, mots, points, classement), puis les indices et les commandes en texte.

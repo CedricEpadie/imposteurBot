@@ -8,7 +8,8 @@ import crypto from 'node:crypto'
 import { pairsFor } from '../content/packs.js'
 import { getSetting, setSetting } from '../storage/settings.js'
 import { norm, pick } from '../core/utils.js'
-import { randInt } from '../core/random.js'
+import { randInt, weightedSample } from '../core/random.js'
+import { pairWeights } from './balance.js'
 
 const RECENT_CATEGORIES = 3
 const RECENT_WORDS = 14
@@ -42,14 +43,15 @@ export const activePackIds = (key) => {
   }
 }
 
-const hash = (id) => crypto.createHash('sha1').update(id).digest('base64url').slice(0, 8)
+export const pairHash = (id) => crypto.createHash('sha1').update(id).digest('base64url').slice(0, 8)
 const groupOf = (x) => x.id.slice(0, x.id.length - x.a.length - 1) // « pack|catégorie »
 
-// Retourne [catégorie, mot des civils, mot proche pour l’imposteur (mode « proche »)]
-export const pickPair = (key) => {
+// Tire une paire : { cat, civil (mot des civils), close (mot proche de l’imposteur, mode « proche »), hash (empreinte pour les statistiques) }
+// Dans la catégorie tirée, les paires qui avantagent trop souvent un camp sont tirées moins souvent (balance.js).
+export const pickPairInfo = (key) => {
   const all = pairsFor(activePackIds(key))
   let used = new Set(load(key, 'used_pairs'))
-  let pool = all.filter((x) => !used.has(hash(x.id)))
+  let pool = all.filter((x) => !used.has(pairHash(x.id)))
   if (!pool.length) {
     used = new Set() // toutes les paires ont servi : on repart de zéro
     pool = all
@@ -67,12 +69,21 @@ export const pickPair = (key) => {
   const avoid = window > 0 ? recentCats.slice(-window) : []
   const candidates = groups.filter((g) => !avoid.includes(g))
   const group = pick(candidates.length ? candidates : groups)
-  const chosen = pick(pool.filter((x) => groupOf(x) === group))
+  const inGroup = pool.filter((x) => groupOf(x) === group)
+  const weights = pairWeights(inGroup.map((x) => pairHash(x.id)))
+  const [chosen] = weightedSample(inGroup, (x) => weights.get(pairHash(x.id)) ?? 1, 1)
 
-  used.add(hash(chosen.id))
+  used.add(pairHash(chosen.id))
   save(key, 'used_pairs', [...used].slice(-USED_MAX))
   save(key, 'recent_cats', [...recentCats, group].slice(-RECENT_CATEGORIES))
   save(key, 'recent_words', [...recentWords, norm(chosen.a), norm(chosen.b)].slice(-RECENT_WORDS))
 
-  return randInt(2) === 0 ? [chosen.cat, chosen.a, chosen.b] : [chosen.cat, chosen.b, chosen.a]
+  const flip = randInt(2) === 0
+  return { cat: chosen.cat, civil: flip ? chosen.a : chosen.b, close: flip ? chosen.b : chosen.a, hash: pairHash(chosen.id) }
+}
+
+// Retourne [catégorie, mot des civils, mot proche pour l’imposteur (mode « proche »)]
+export const pickPair = (key) => {
+  const p = pickPairInfo(key)
+  return [p.cat, p.civil, p.close]
 }
