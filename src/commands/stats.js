@@ -9,6 +9,8 @@ import { titlesOf, styleOf, nextChallenge } from '../game/titles.js'
 import { weekChallenges, progressOf } from '../game/challenges.js'
 import { levelOf, stars } from '../game/levels.js'
 import { packRecord, packName, specialty, specText } from '../storage/packstats.js'
+import { playerTies } from '../storage/relations.js'
+import { cleanName } from '../game/players.js'
 import { config } from '../config.js'
 import { GLOBAL_WORDS } from './top.js'
 
@@ -36,6 +38,13 @@ export default {
     const lv = levelOf(career)
     const spec = specialty(packRecord(chat, n))
     const specLines = [spec.best && `🎯 ${specText(spec.best, 'Spécialiste')}`, spec.worst && `🧗 ${specText(spec.worst, 'Point faible')}`].filter(Boolean)
+    const ties = playerTies(chat, n)
+    const nm = (r) => cleanName(r.name) || `+${r.num}`
+    const tieLines = [
+      ties.nemesis && `😤 Bête noire : ${nm(ties.nemesis)} t’a accusé ${count(ties.nemesis.n, 'fois', 'fois')}${ties.nemesis.wrong ? ` (dont ${ties.nemesis.wrong} à tort)` : ' (toujours à raison)'}`,
+      ties.hunter && `🔦 Chasseur : ${nm(ties.hunter)} t’a démasqué ${count(ties.hunter.n, 'fois', 'fois')}`,
+      ties.victim && `🔍 Victime : tu as démasqué ${nm(ties.victim)} ${count(ties.victim.n, 'fois', 'fois')}`,
+    ].filter(Boolean)
     const text =
       `📈 *Stats de ${tag(target.jid)}* — ${global ? 'depuis le début' : `semaine ${label}`}\n« ${style.nickname} » (${style.why})\n🆙 ${stars(career.prestige)}${career.prestige ? ' ' : ''}Niveau ${lv.level} — ${lv.name} • ${lv.xp} XP (encore ${lv.left} XP pour le niveau ${lv.level + 1})\n\n🎮 Parties : ${s.games}\n🏆 Victoires : ${s.wins} (${pct} %)\n⭐ Points : ${s.points}` +
       (s.rank ? `\n🏅 Classement : ${ordinal(s.rank)} sur ${s.players}` : '') +
@@ -43,13 +52,14 @@ export default {
       `\n🔥 Série en cours : ${count(s.streak, 'victoire')} • record : ${s.bestStreak}` +
       `\n📅 Jours de suite : ${career.dayStreak} (record ${career.bestDayStreak}) • semaines de suite : ${career.weekStreak} (record ${career.bestWeekStreak})` +
       (specLines.length ? `\n${specLines.join('\n')}` : '') +
+      (tieLines.length ? `\n${tieLines.join('\n')}` : '') +
       (challenges.length ? `\n\n🎯 *Défis de la semaine*\n${challenges.map((c) => `${c.tier.icon} ${c.text} : ${c.value}/${c.goal}${c.value >= c.goal ? ' ✅' : ''}`).join('\n')}` : '') +
       `\n\n🏅 Titres : ${titles.length ? titles.join(', ') : 'aucun pour l’instant'}` +
       (next ? `\n🎯 Prochain titre : ${next.name} (${next.value}/${next.goal} ${next.unit})` : '') +
       `\n\n${global ? `${P}stats : la semaine en cours` : `${P}stats global : depuis le début`}`
     // Carte de profil en image ; la légende mentionne le joueur. Texte complet si l’image est impossible.
     await sayVisual(chat, {
-      svg: () => profileSvg(s, s.name || career.name || `+${n}`, { career, period: global ? 'global' : 'week', label, challenges, spec: { best: spec.best && { ...spec.best, name: packName(spec.best.pack, { emoji: false }) }, worst: spec.worst && { ...spec.worst, name: packName(spec.worst.pack, { emoji: false }) } } }),
+      svg: () => profileSvg(s, s.name || career.name || `+${n}`, { career, period: global ? 'global' : 'week', label, challenges, ties: { nemesis: ties.nemesis && { ...ties.nemesis, name: nm(ties.nemesis) }, hunter: ties.hunter && { ...ties.hunter, name: nm(ties.hunter) }, victim: ties.victim && { ...ties.victim, name: nm(ties.victim) } }, spec: { best: spec.best && { ...spec.best, name: packName(spec.best.pack, { emoji: false }) }, worst: spec.worst && { ...spec.worst, name: packName(spec.worst.pack, { emoji: false }) } } }),
       caption: `📈 *Profil de ${tag(target.jid)}* — ${global ? 'depuis le début' : 'cette semaine'}\n${global ? `${P}stats : la semaine en cours` : `${P}stats global : depuis le début`}`,
       fallback: text,
       mentions: [target.jid],

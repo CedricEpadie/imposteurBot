@@ -409,3 +409,8 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 - **`/versus`** : `packDuel` trouve le pack (≥ 3 parties chacun) où les deux joueurs sont le plus éloignés ; ligne dans le texte et encart sur la carte.
 - **`/groupe`** : tendance (mois en cours contre mois précédent : parties, taux de victoire de l'imposteur) et hall des prestiges (les 5 plus hauts, avec la date, enregistrée dans `prestige:<numéro>`).
 - **Bonus de retour** (`game/phases/verdict.js` `returnNews`) : en fin de partie, un joueur absent depuis plus de 14 jours (et ayant déjà 3 parties) reçoit un mot de bienvenue (2 au maximum par partie).
+
+## v2.3 — relations dans /stats, /aide détaillée
+
+- **Bête noire, chasseur, victime** (`storage/relations.js` `playerTies`) : calculés depuis la table `accusations` croisée avec le rôle de la cible dans la partie (`results`). Bête noire : au moins 3 votes contre toi, avec la part à tort ; chasseur et victime : au moins 2. Carte (section RELATIONS) et texte de repli, sans mention.
+- **`/aide <commande>`** (`commands/help.js` `DETAILS`) : fiche courte par commande, avec les alias (`/aide vs`, `/aide join`…). Sans argument, la liste habituelle.

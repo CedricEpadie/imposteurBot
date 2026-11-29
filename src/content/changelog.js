@@ -2,6 +2,13 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.3.0',
+    items: [
+      '😤 /stats révèle ta bête noire (qui t’accuse le plus), ton chasseur (qui te démasque) et ta victime (que tu démasques).',
+      '📜 /aide top, /aide stats… : le détail de chaque commande en quelques lignes.',
+    ],
+  },
+  {
     version: '2.2.0',
     items: [
       '🥷 /top imposteur et /top civils : les meilleurs imposteurs et les meilleurs détectives du groupe.',

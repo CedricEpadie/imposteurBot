@@ -25,7 +25,7 @@ const TIER_COLOR = ['#d98b4c', '#c4ccd8', '#f0b429'] // bronze, argent, or
 
 // s = statistiques de la période affichée ; career = statistiques depuis le début (surnom, titres, séries de jours : toujours « de carrière »)
 // opts = { career, period: 'week' | 'global', label (ex. « du 23 au 29 novembre »), challenges: [{ tier, text, goal, value }] }
-export const profileSvg = (s, displayName, { career = s, period = 'global', label = '', challenges = [], spec = null } = {}) => {
+export const profileSvg = (s, displayName, { career = s, period = 'global', label = '', challenges = [], spec = null, ties = null } = {}) => {
   const name = clip(cleanName(displayName) || '', 22) || 'Joueur'
   const style = styleOf(career)
   let y = 168
@@ -111,6 +111,27 @@ export const profileSvg = (s, displayName, { career = s, period = 'global', labe
         t(60, y + 35, label, { size: 22, weight: 'bold', fill: color }) +
         t(260, y + 35, r.name, { size: 24, weight: 'bold', maxW: 320, minSize: 16 }) +
         t(W - 60, y + 35, `${Math.round(r.rate * 100)} % · ${r.wins}/${r.games}`, { size: 24, fill: C.muted, anchor: 'end' })
+      y += 60
+    }
+    y += 32
+  }
+
+  // Relations : bête noire (t'accuse le plus), chasseur (te démasque), victime (tu la démasques)
+  if (ties && (ties.nemesis || ties.hunter || ties.victim)) {
+    body += section(y, 'RELATIONS', C.red)
+    y += 40
+    const rows = [
+      [ties.nemesis, 'Bête noire', C.red, (r) => `${r.n} accusations${r.wrong ? ` · ${r.wrong} à tort` : ''}`],
+      [ties.hunter, 'Chasseur', C.gold, (r) => `t’a démasqué ${r.n} fois`],
+      [ties.victim, 'Victime', C.green, (r) => `démasqué ${r.n} fois`],
+    ]
+    for (const [r, label, color, detail] of rows) {
+      if (!r) continue
+      body +=
+        rect(36, y, W - 72, 52, { r: 16, fill: C.panel }) +
+        t(60, y + 35, label, { size: 22, weight: 'bold', fill: color }) +
+        t(230, y + 35, clip(r.name, 16), { size: 24, weight: 'bold', maxW: 290, minSize: 16 }) +
+        t(W - 60, y + 35, detail(r), { size: 21, fill: C.muted, anchor: 'end', maxW: 300, minSize: 14 })
       y += 60
     }
     y += 32

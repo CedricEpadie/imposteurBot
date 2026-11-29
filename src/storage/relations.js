@@ -76,3 +76,37 @@ export const periodRivalry = (groupJid, { since = 0, until = 8.64e15 } = {}) => 
   }
   return best && { a: best.a, b: best.b, aToB: best.aToB, bToA: best.bToA }
 }
+
+// Relations d'un joueur d'après les votes (tout l'historique du groupe) :
+//  • nemesis : celui qui l'accuse le plus (avec la part d'accusations à tort, quand il était civil), au moins MIN_TIE_VOTES votes
+//  • hunter  : celui qui l'a le plus souvent démasqué (il était imposteur, l'autre a voté contre lui)
+//  • victim  : celui qu'il a le plus souvent démasqué (l'autre était imposteur)
+// Chaque entrée : { num, name, n, wrong? } ou null.
+export const MIN_TIE_VOTES = 3
+export const playerTies = (groupJid, num) => {
+  const db = getDb()
+  const nameOf = (n) => db.prepare('SELECT name FROM results WHERE group_jid = ? AND num = ? AND name IS NOT NULL ORDER BY id DESC LIMIT 1').get(groupJid, n)?.name || null
+  const top = (sql, min, ...args) => {
+    const r = db.prepare(sql).get(groupJid, num, ...args)
+    return r && Number(r.n) >= min ? { num: r.other, name: nameOf(r.other), n: Number(r.n), wrong: Number(r.wrong ?? 0) } : null
+  }
+  const nemesis = top(
+    `SELECT a.voter AS other, COUNT(*) AS n, SUM(CASE WHEN r.role = 'civil' THEN 1 ELSE 0 END) AS wrong
+     FROM accusations a JOIN results r ON r.game_id = a.game_id AND r.group_jid = a.group_jid AND r.num = a.target
+     WHERE a.group_jid = ? AND a.target = ? AND a.voter <> a.target GROUP BY a.voter ORDER BY n DESC, wrong DESC LIMIT 1`,
+    MIN_TIE_VOTES
+  )
+  const hunter = top(
+    `SELECT a.voter AS other, COUNT(*) AS n
+     FROM accusations a JOIN results r ON r.game_id = a.game_id AND r.group_jid = a.group_jid AND r.num = a.target
+     WHERE a.group_jid = ? AND a.target = ? AND r.role = 'imposteur' AND a.voter <> a.target GROUP BY a.voter ORDER BY n DESC LIMIT 1`,
+    2
+  )
+  const victim = top(
+    `SELECT a.target AS other, COUNT(*) AS n
+     FROM accusations a JOIN results r ON r.game_id = a.game_id AND r.group_jid = a.group_jid AND r.num = a.target
+     WHERE a.group_jid = ? AND a.voter = ? AND r.role = 'imposteur' AND a.target <> a.voter GROUP BY a.target ORDER BY n DESC LIMIT 1`,
+    2
+  )
+  return { nemesis, hunter, victim }
+}
