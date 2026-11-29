@@ -123,7 +123,7 @@ et le prévient dans le groupe ; une partie interrompue depuis plus de 2 h est a
 
 ### Packs de mots (hors du code)
 
-Les mots sont dans des fichiers JSON : `packs/*.json` (fournis : `base`, `foot`, `musique`, `yaounde`, `douala`) et `data/packs/*.json` (tes ajouts).
+Les mots sont dans des fichiers JSON : `packs/*.json` (fournis : `base`, `foot`, `musique`, `anime`, `jeuxvideo`, `yaounde`, `douala`) et `data/packs/*.json` (tes ajouts).
 Chaque pack contient des catégories de **paires de mots proches** :
 
 ```json

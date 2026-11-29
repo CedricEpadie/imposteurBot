@@ -1,0 +1,54 @@
+{
+  "name": "Anime 🎌",
+  "description": "Héros, séries, objets et univers des mangas et animes",
+  "categories": {
+    "🦸 Héros": [
+      ["Naruto","Sasuke"],
+      ["Luffy","Zoro"],
+      ["Goku","Vegeta"],
+      ["Ichigo","Natsu"],
+      ["Eren","Levi"],
+      ["Light","Ryuk"],
+      ["Tanjiro","Zenitsu"],
+      ["Gon","Killua"],
+      ["Deku","Bakugo"],
+      ["Saitama","Genos"]
+    ],
+    "📺 Séries": [
+      ["One Piece","Naruto"],
+      ["Dragon Ball","Saint Seiya"],
+      ["Bleach","Fairy Tail"],
+      ["Death Note","Erased"],
+      ["L'Attaque des Titans","Demon Slayer"],
+      ["Hunter x Hunter","Fullmetal Alchemist"],
+      ["My Hero Academia","One Punch Man"],
+      ["Jujutsu Kaisen","Chainsaw Man"],
+      ["Pokémon","Digimon"],
+      ["Détective Conan","Monster"]
+    ],
+    "⚔️ Pouvoirs et objets": [
+      ["chakra","énergie spirituelle"],
+      ["Sharingan","Byakugan"],
+      ["Kamehameha","Rasengan"],
+      ["Fruit du Démon","Pierre philosophale"],
+      ["Dragon Radar","Boules de cristal"],
+      ["katana","kunai"],
+      ["Titan","Géant"],
+      ["Pokéball","Digivice"],
+      ["Super Saiyan","Bankai"],
+      ["Haki","Nen"]
+    ],
+    "🌸 Univers et culture": [
+      ["manga","anime"],
+      ["otaku","cosplayeur"],
+      ["shonen","seinen"],
+      ["Studio Ghibli","Toei Animation"],
+      ["Tokyo","Osaka"],
+      ["ninja","samouraï"],
+      ["Konoha","Marineford"],
+      ["opening","ending"],
+      ["épisode","saison"],
+      ["Comic Con","Japan Expo"]
+    ]
+  }
+}

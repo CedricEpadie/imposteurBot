@@ -17,8 +17,18 @@ const tryGuess = async (transform) => {
   return { won: /L’imposteur gagne/.test(b.last(/FIN DE PARTIE/)), word }
 }
 
-const plural = (w) => w.split(' ').map((x) => (/[sx]$/.test(x) ? x : x + 's')).join(' ')
-const singular = (w) => w.split(' ').map((x) => (x.length > 3 && /s$/.test(x) ? x.slice(0, -1) : x)).join(' ')
+// Un joueur met au pluriel (ou au singulier) le mot le plus long : « Fruit du Démon » → « Fruits du Démon »
+const onLongest = (w, f) => {
+  const t = w.split(' ')
+  let i = 0
+  t.forEach((x, k) => {
+    if (x.length > t[i].length) i = k
+  })
+  t[i] = f(t[i])
+  return t.join(' ')
+}
+const plural = (w) => onLongest(w, (x) => (/[sx]$/.test(x) ? x : x + 's'))
+const singular = (w) => onLongest(w, (x) => (x.length > 3 && /s$/.test(x) ? x.slice(0, -1) : x))
 
 test('devinette : le mot exact gagne', async () => assert.equal((await tryGuess((w) => w)).won, true))
 test('devinette : le pluriel du mot gagne aussi', async () => assert.equal((await tryGuess(plural)).won, true))

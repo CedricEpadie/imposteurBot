@@ -11,7 +11,7 @@ const DATA = process.env.DATA_DIR
 
 test('les packs fournis sont chargés depuis des fichiers JSON', () => {
   const ids = getPacks().map((p) => p.id).sort()
-  assert.deepEqual(ids, ['base', 'douala', 'foot', 'musique', 'yaounde'])
+  assert.deepEqual(ids, ['anime', 'base', 'douala', 'foot', 'jeuxvideo', 'musique', 'yaounde'])
   assert.ok(getPack('yaounde').categories['🏘️ Quartiers de Yaoundé'].length >= 5)
 })
 
