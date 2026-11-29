@@ -21,11 +21,11 @@ export const recordGame = (groupJid, gameId, rows, now = Date.now()) => {
   if (!last || now - last > GAP_MS()) setSetting(groupJid, 'session_start', now) // nouvelle session
   setSetting(groupJid, 'last_game_ts', now)
   const insert = db.prepare(
-    `INSERT INTO results (game_id, group_jid, num, jid, name, role, won, points, ts, ${FIELDS.join(', ')}, tracking) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => '?').join(', ')}, ${TRACKING})`
+    `INSERT INTO results (game_id, group_jid, num, jid, name, role, won, points, ts, pack, ${FIELDS.join(', ')}, tracking) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => '?').join(', ')}, ${TRACKING})`
   )
   db.exec('BEGIN')
   try {
-    for (const r of rows) insert.run(gameId, groupJid, r.num, r.jid, r.name || null, r.role, r.won ? 1 : 0, r.points, now, ...FIELDS.map((f) => r[f] || 0))
+    for (const r of rows) insert.run(gameId, groupJid, r.num, r.jid, r.name || null, r.role, r.won ? 1 : 0, r.points, now, r.pack || null, ...FIELDS.map((f) => r[f] || 0))
     db.exec('COMMIT')
   } catch (e) {
     db.exec('ROLLBACK')
@@ -217,7 +217,15 @@ export const groupStats = (groupJid, { since = 0, until = FOREVER } = {}, now = 
     const n = r.key.split(':').at(-1)
     defis.set(n, (defis.get(n) || 0) + 1)
   }
-  const all = new Map([...by].map(([num, h]) => [num, { num, ...aggregate(h, now), champSeasons: champs.get(num) || 0, seasonTitles: crowns.get(num) || 0, defisDone: defis.get(num) || 0 }]))
+  const prest = new Map()
+  for (const r of getDb().prepare("SELECT key, value FROM settings WHERE group_jid = ? AND key LIKE 'prestige:%'").all(groupJid)) {
+    try {
+      prest.set(r.key.slice(9), JSON.parse(r.value))
+    } catch {
+      /* prestige illisible : ignoré */
+    }
+  }
+  const all = new Map([...by].map(([num, h]) => [num, { num, ...aggregate(h, now), prestige: prest.get(num)?.n || 0, xpBase: prest.get(num)?.base || 0, champSeasons: champs.get(num) || 0, seasonTitles: crowns.get(num) || 0, defisDone: defis.get(num) || 0 }]))
   const ranked = [...all.values()].sort(byRank)
   ranked.forEach((s, i) => {
     s.rank = i + 1
@@ -235,6 +243,13 @@ const rankingOf = (groupJid, win, limit) => {
        FROM results WHERE group_jid = ? AND ts >= ? AND ts < ? GROUP BY num ORDER BY points DESC, wins DESC, games ASC LIMIT ?`
     )
     .all(groupJid, win.since ?? 0, win.until ?? FOREVER, limit)
+  for (const r of rows) {
+    try {
+      r.prestige = JSON.parse(getSetting(groupJid, `prestige:${r.num}`) || 'null')?.n || 0
+    } catch {
+      r.prestige = 0
+    }
+  }
   return rows
 }
 export const overallRanking = (groupJid, limit = 10) => rankingOf(groupJid, {}, limit)
@@ -257,13 +272,13 @@ export const playerStats = (groupJid, num, { period = 'global', week = weekKey()
 export const resetScores = (groupJid = null) => {
   const db = getDb()
   if (groupJid) {
-    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%')").run(groupJid)
+    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%' OR key LIKE 'prestige:%')").run(groupJid)
     db.prepare('DELETE FROM accusations WHERE group_jid = ?').run(groupJid)
     db.prepare('DELETE FROM bets WHERE group_jid = ?').run(groupJid)
     db.prepare("DELETE FROM settings WHERE group_jid = ? AND key LIKE 'style:%'").run(groupJid)
     return Number(db.prepare('DELETE FROM results WHERE group_jid = ?').run(groupJid).changes)
   }
-  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%'")
+  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%' OR key LIKE 'prestige:%'")
   db.exec('DELETE FROM accusations')
   db.exec('DELETE FROM bets')
   db.exec("DELETE FROM settings WHERE key LIKE 'style:%'")

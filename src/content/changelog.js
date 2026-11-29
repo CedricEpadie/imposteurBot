@@ -2,6 +2,15 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.1.0',
+    items: [
+      '⭐ Prestige : au niveau 20, /prestige te ramène au niveau 1 avec une étoile à côté de ton nom.',
+      '🎯 /stats montre ton pack de prédilection (« Spécialiste Foot : 71 % ») et celui où tu galères.',
+      '🪪 /groupe : la carte d’identité du groupe (parties, imposteur, jour et heure favoris, pack, style).',
+      '🔕 /top et /saison ne taguent plus personne.',
+    ],
+  },
+  {
     version: '2.0.0',
     items: [
       '🏁 Saisons de 4 semaines : /saison, un champion de saison et un classement qui repart de zéro (tes stats restent).',

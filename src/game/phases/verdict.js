@@ -19,7 +19,7 @@ import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
 import { momentFort } from '../highlights.js'
-import { levelUps } from '../levels.js'
+import { levelUps, stars } from '../levels.js'
 import { styleNews } from '../stylechange.js'
 import { recordBets, seerStreaks, lynxTier } from '../../storage/bets.js'
 import { groupRecords, brokenRecords } from '../../storage/records.js'
@@ -245,7 +245,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   try {
     const before = groupStats(key)
     const recordsBefore = groupRecords(key)
-    recordGame(key, g.gameId, rows)
+    recordGame(key, g.gameId, rows.map((r) => ({ ...r, pack: g.pack })))
     if (!g.ejected || ![...g.ejected].some((p) => isImposter(g, p))) recordPair(g.pairHash, winner) // une éjection pour silence ne dit rien sur les mots
     const challenges = completeChallenges(key, g.players) // défis de la semaine relevés (avant le calcul des titres : « Chasseur de défis »)
     const after = groupStats(key)
@@ -256,7 +256,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     const styles = styleNews(key, g.players, after)
     const levels = levelUps(g.players, before, after)
       .slice(0, 3)
-      .map((l) => `🆙 ${tag(l.p.jid)} passe *niveau ${l.to}* — ${l.name} !`)
+      .map((l) => `🆙 ${tag(l.p.jid)} passe *niveau ${l.to}* — ${l.name} !${l.to === 20 ? ' Prestige possible : */prestige*' : ''}`)
     const seerNews = resolveBets(key, g, winner)
     const moment = momentFort(g, winner, viaGuess)
     news = [...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...levels, ...styles, ...seerNews]

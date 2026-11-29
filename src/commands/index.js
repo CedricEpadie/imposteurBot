@@ -31,6 +31,8 @@ import revanche from './revanche.js'
 import versus from './versus.js'
 import pari from './pari.js'
 import saison from './saison.js'
+import prestige from './prestige.js'
+import groupe from './groupe.js'
 import voyants from './voyants.js'
 import format from './format.js'
 import packs from './packs.js'
@@ -39,7 +41,7 @@ import reset from './reset.js'
 import backup from './backup.js'
 
 // `open` n’est pas dans la liste : c’est la commande par défaut (voir router.js)
-const COMMANDS = [role, test, help, regles, status, top, stats, defis, records, revanche, versus, pari, voyants, saison, mode, format, packs, addWords, reset, backup, join, go, vote, stop]
+const COMMANDS = [role, test, help, regles, status, top, stats, defis, records, revanche, versus, pari, voyants, saison, prestige, groupe, mode, format, packs, addWords, reset, backup, join, go, vote, stop]
 
 export const openCommand = open
 

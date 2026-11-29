@@ -79,7 +79,7 @@ export const pickPairInfo = (key) => {
   save(key, 'recent_words', [...recentWords, norm(chosen.a), norm(chosen.b)].slice(-RECENT_WORDS))
 
   const flip = randInt(2) === 0
-  return { cat: chosen.cat, civil: flip ? chosen.a : chosen.b, close: flip ? chosen.b : chosen.a, hash: pairHash(chosen.id) }
+  return { cat: chosen.cat, civil: flip ? chosen.a : chosen.b, close: flip ? chosen.b : chosen.a, hash: pairHash(chosen.id), pack: chosen.id.split('|')[0] }
 }
 
 // Retourne [catégorie, mot des civils, mot proche pour l’imposteur (mode « proche »)]

@@ -9,7 +9,6 @@ const { titlesOf, styleOf } = await import('../src/game/titles.js')
 const { weekChallenges, completeChallenges } = await import('../src/game/challenges.js')
 const { activeTheme, decor, easter, greeting } = await import('../src/render/seasonal.js')
 const { profileSvg } = await import('../src/render/profile.js')
-const { groupMentions, forgetMembers } = await import('../src/whatsapp/members.js')
 const { config } = await import('../src/config.js')
 
 const GRP = '120363000000000077@g.us'
@@ -40,28 +39,17 @@ test('semaine : le classement repart de zéro, le global garde tout', () => {
   assert.equal(scores.playerStats(GRP, '237600000001', { period: 'week' }), null)
 })
 
-test('/top : semaine par défaut, « global » depuis le début ; tout le groupe est mentionné sans @ visible', async () => {
-  globalThis.__sock.groupParticipants = ['237600000001', '237600000002', '237699999999'].map((n) => ({ id: `${n}@s.whatsapp.net` }))
-  forgetMembers()
+test('/top : semaine par défaut, « global » depuis le début ; personne n’est mentionné (ni le groupe, ni les joueurs classés)', async () => {
+
   b.mark()
   await b.send(GRP, '237600000002', '/top')
   const sent = globalThis.__sock.sent.filter((m) => m.jid === GRP && m.content.image).at(-1)
   assert.match(sent.content.caption, /Classement de la semaine\* \(du 13 au 19 novembre\)/)
   assert.doesNotMatch(sent.content.caption, /@\d/)
-  assert.ok(sent.content.mentions.includes('237699999999@s.whatsapp.net'), 'un membre qui n’a jamais joué est quand même prévenu')
+  assert.deepEqual(sent.content.mentions || [], [], 'aucune mention : les membres ne sont plus notifiés par /top')
   assert.match(b.image(/Classement de la semaine/), /CLASSEMENT DE LA SEMAINE/)
   await b.send(GRP, '237600000001', '/top global')
   assert.match(b.image(/depuis le début/), /CLASSEMENT GÉNÉRAL/)
-})
-
-test('membres du groupe : cache et repli si WhatsApp ne répond pas', async () => {
-  forgetMembers()
-  const a = await groupMentions('x@g.us', ['f@s.whatsapp.net'], 1000)
-  assert.equal(a.length, 3)
-  globalThis.__sock.groupParticipants = []
-  assert.equal((await groupMentions('x@g.us', [], 2000)).length, 3, 'cache de 10 min')
-  forgetMembers()
-  assert.deepEqual(await groupMentions('y@g.us', ['f@s.whatsapp.net'], 3000), ['f@s.whatsapp.net'], 'repli : joueurs du classement')
 })
 
 test('MVP : annonce de la semaine écoulée une seule fois, MVP retenu, récompenses', async () => {
@@ -143,4 +131,18 @@ test('thèmes de fête : dates, fêtes mobiles (Pâques, Ramadan, Aïd, Tabaski)
     assert.match(profileSvg(s, 'A'), new RegExp(`theme-${th}`))
   }
   config.theme = 'auto'
+})
+
+test('/top global et /saison : texte de repli sans aucune mention', async () => {
+  globalThis.__renderFail = true
+  await b.advance(21000)
+  b.mark()
+  await b.send(GRP, '237600000001', '/top global')
+  const m = globalThis.__sock.sent.filter((x) => x.jid === GRP && x.content.text && /depuis le début/.test(x.content.text)).at(-1)
+  assert.ok(m, 'repli texte envoyé')
+  assert.doesNotMatch(m.content.text, /@\d/)
+  assert.deepEqual(m.content.mentions || [], [])
+  globalThis.__renderFail = false
+  const health = await import('../src/render/health.js')
+  health._reset()
 })

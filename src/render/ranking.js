@@ -9,7 +9,7 @@ const MEDAL = [
   { fill: '#c4ccd8', text: '#12161f' }, // argent
   { fill: '#d98b4c', text: '#12161f' }, // bronze
 ]
-const nameOf = (r) => cleanName(r.name) || `+${r.num}`
+const nameOf = (r) => `${r.prestige > 0 ? '★ ' : ''}${cleanName(r.name) || `+${r.num}`}`
 
 // Podium : place 1 au centre, 2 à gauche, 3 à droite
 const podium = (rows, y, mvp = false) => {

@@ -97,6 +97,10 @@ const MIGRATIONS = [
   -- v1.15 : paris sur le camp gagnant (kind = 'camp', target = 'civils' | 'imposteur') en plus des paris sur un suspect (kind = 'imposteur')
   ALTER TABLE bets ADD COLUMN kind TEXT NOT NULL DEFAULT 'imposteur';
   `,
+  `
+  -- v2.1 : pack de mots de chaque partie (NULL pour les parties d'avant : elles ne comptent pas dans les spécialités)
+  ALTER TABLE results ADD COLUMN pack TEXT;
+  `,
 ]
 
 let db = null

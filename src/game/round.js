@@ -22,6 +22,7 @@ export const setupGame = (g) => {
   g.category = pair.cat
   g.word = pair.civil // mot des civils
   g.closeWord = pair.close // mot proche de l’imposteur (utilisé par certains modes seulement)
+  g.pack = pair.pack // pack du mot (spécialités par catégorie, /groupe)
   g.pairHash = pair.hash // pour les statistiques d’équilibre (balance.js)
   // tirage pondéré : qui l’a été récemment a moins de chances de l’être encore (voir fairness.js)
   const weights = imposterWeights(g.key, g.players)

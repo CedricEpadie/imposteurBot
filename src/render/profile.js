@@ -25,7 +25,7 @@ const TIER_COLOR = ['#d98b4c', '#c4ccd8', '#f0b429'] // bronze, argent, or
 
 // s = statistiques de la période affichée ; career = statistiques depuis le début (surnom, titres, séries de jours : toujours « de carrière »)
 // opts = { career, period: 'week' | 'global', label (ex. « du 23 au 29 novembre »), challenges: [{ tier, text, goal, value }] }
-export const profileSvg = (s, displayName, { career = s, period = 'global', label = '', challenges = [] } = {}) => {
+export const profileSvg = (s, displayName, { career = s, period = 'global', label = '', challenges = [], spec = null } = {}) => {
   const name = clip(cleanName(displayName) || '', 22) || 'Joueur'
   const style = styleOf(career)
   let y = 168
@@ -34,13 +34,13 @@ export const profileSvg = (s, displayName, { career = s, period = 'global', labe
   // Nom, surnom, explication du style et rang
   body +=
     rect(36, y, W - 72, 124, { r: 20, fill: C.panel2 }) +
-    t(64, y + 44, name, { size: fit(name, 480, 38, 22), weight: 'bold', maxW: 500 }) +
+    t(64, y + 44, `${career.prestige > 0 ? '★'.repeat(Math.min(career.prestige, 3)) + (career.prestige > 3 ? career.prestige : '') + ' ' : ''}${name}`, { size: fit(name, 480, 38, 22), weight: 'bold', maxW: 500 }) +
     t(64, y + 76, `« ${style.nickname} »`, { size: 26, weight: 'bold', fill: C.gold, maxW: 520 }) +
     t(64, y + 106, style.why, { size: 20, fill: C.muted, maxW: W - 128 })
   if (s.rank) body += pill(W - 36 - 236, y + 20, 212, 52, `${ordinal(s.rank)} sur ${s.players}`, { fill: s.rank === 1 ? C.gold : C.line, color: s.rank === 1 ? C.bg : C.text, size: 26 })
   // Niveau et progression (XP) : pastille + fine barre sous le rang
   const lv = levelOf(career)
-  body += pill(W - 36 - 236, y + 78, 212, 30, `Niv. ${lv.level} · ${lv.name}`, { fill: C.panel, color: C.gold, size: 19 }) + bar(W - 36 - 236, y + 114, 212, 6, lv.pct, { fill: C.gold, back: C.bg })
+  body += pill(W - 36 - 236, y + 78, 212, 30, `${career.prestige > 0 ? `P${career.prestige} · ` : ''}Niv. ${lv.level} · ${lv.name}`, { fill: C.panel, color: C.gold, size: 19 }) + bar(W - 36 - 236, y + 114, 212, 6, lv.pct, { fill: C.gold, back: C.bg })
   y += 148
 
   // Chiffres clés
@@ -98,6 +98,22 @@ export const profileSvg = (s, displayName, { career = s, period = 'global', labe
     y += 58
     body += t(48, y + 14, `Analyse sur ${count(career.games, 'partie')} · fiabilité ${Math.round(style.confidence * 100)} %`, { size: 20, fill: C.dim, maxW: W - 96 })
     y += 62
+  }
+
+  // Spécialité par pack de mots (si assez de parties avec pack connu)
+  if (spec && (spec.best || spec.worst)) {
+    body += section(y, 'SPÉCIALITÉ', C.green)
+    y += 40
+    for (const [r, label, color] of [[spec.best, 'Spécialiste', C.green], [spec.worst, 'Point faible', C.red]]) {
+      if (!r) continue
+      body +=
+        rect(36, y, W - 72, 52, { r: 16, fill: C.panel }) +
+        t(60, y + 35, label, { size: 22, weight: 'bold', fill: color }) +
+        t(260, y + 35, r.name, { size: 24, weight: 'bold', maxW: 320, minSize: 16 }) +
+        t(W - 60, y + 35, `${Math.round(r.rate * 100)} % · ${r.wins}/${r.games}`, { size: 24, fill: C.muted, anchor: 'end' })
+      y += 60
+    }
+    y += 32
   }
 
   // Titres obtenus (pastilles : bronze, argent, or selon le palier) et prochain défi (barre de progression)
