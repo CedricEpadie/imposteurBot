@@ -9,7 +9,7 @@ export default {
   aliases: ['classique', 'classic'],
   label: '🥷 Classique : l’imposteur ne connaît pas le mot',
   labelPlural: '🥷 Classique : les imposteurs ne connaissent pas le mot',
-  // Règle en texte brut pour la carte des règles (/imposteur aide)
+  // Règle en texte brut pour la carte des règles (/regles)
   rule: null,
 
   // Vocabulaire utilisé dans les messages de distribution et de dernière chance

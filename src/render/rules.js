@@ -1,4 +1,4 @@
-// Carte des règles (/imposteur aide) : image construite sur la charte.
+// Carte des règles (/regles) : image construite sur la charte.
 import { config } from '../config.js'
 import { impostersRule } from '../game/wording.js'
 import { listModes } from '../game/modes/index.js'
@@ -69,15 +69,8 @@ export const rulesSvg = () => {
   return canvas(y + 12, C.gold, body)
 }
 
-// Légende envoyée avec l’image : les commandes (le texte à copier)
+// Légende envoyée avec l’image : un rappel court (la liste des commandes est dans /aide)
 export const rulesCaption = () => {
   const P = config.prefix
-  return (
-    `🕵️ *L’IMPOSTEUR* — les règles en image ☝️\n\n` +
-    `📩 Rôle non reçu ? *${P}imposteur mot* en privé au bot.\n` +
-    `📊 *${P}imposteur etat* : où en est la partie\n` +
-    `🏆 *${P}top* : classement de la semaine (*${P}top global*) • *${P}stats* : tes statistiques • *${P}defis* : défis • *${P}records* : panthéon • *${P}versus* : duel • *${P}revanche*\n` +
-    `📦 *${P}imposteur packs* : packs de mots (foot, musique, Yaoundé, Douala…)\n` +
-    `🔧 Admin : *${P}imposteur ajouter* (mots) • *${P}imposteur reset* (effacer les scores)`
-  )
+  return `🕵️ *L’IMPOSTEUR* — les règles en image ☝️\n\n📜 *${P}aide* : la liste des commandes • 📩 Rôle non reçu ? *${P}imposteur mot* en privé au bot.`
 }

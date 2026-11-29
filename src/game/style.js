@@ -135,7 +135,8 @@ export const styleOf = (s) => {
   const confidence = clamp01(n(s, 'games') / 25)
   if (!found.length) return { nickname: 'Le Mystérieux', why: 'aucun style ne se dégage encore', traits: [], confidence, novice: false }
   const traits = found.slice(0, 3).map((x) => ({ id: x.st.id, label: x.st.trait, why: whyOf(x.st, s, x.ev), score: Math.round(x.ev.score * 100) / 100 }))
-  return { nickname: found[0].st.nick, why: traits[0].why, traits, confidence, novice: false }
+  const all = found.map((x) => ({ id: x.st.id, nick: x.st.nick, rank: x.rank, why: whyOf(x.st, s, x.ev) }))
+  return { nickname: found[0].st.nick, why: traits[0].why, traits, confidence, novice: false, all }
 }
 
 export const nicknameOf = (s) => styleOf(s).nickname

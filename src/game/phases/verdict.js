@@ -18,12 +18,14 @@ import { setupManche } from '../round.js'
 import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
+import { styleNews } from '../stylechange.js'
+import { recordBets } from '../../storage/bets.js'
 import { groupRecords, brokenRecords } from '../../storage/records.js'
 import { recordAccusations } from '../../storage/relations.js'
 import { relationNews } from '../relations.js'
 import { saveRematch } from '../rematch.js'
 import { completeChallenges } from '../challenges.js'
-import { titlesOf, nicknameOf, MIN_GAMES } from '../titles.js'
+import { titlesOf } from '../titles.js'
 import { askTurn } from './clues.js'
 import { count, ie, roleReveal, stillThere } from '../wording.js'
 import { host, phrase } from '../voice.js'
@@ -169,11 +171,23 @@ const progress = (g, before, after) => {
     if (!now) continue
     const had = new Map(titlesOf(prev || {}).map((x) => [x.id, x.tier]))
     for (const ti of titlesOf(now)) if ((had.get(ti.id) || 0) < ti.tier) out.push(`🏅 ${tag(p.jid)} débloque le titre *${ti.name}* !`)
-    const old = prev ? nicknameOf(prev) : null
-    const nick = nicknameOf(now)
-    if (now.games >= MIN_GAMES && old !== nick) out.push(`🏷️ ${tag(p.jid)} est désormais *${nick}*.`)
   }
   return out
+}
+
+// Paris des spectateurs : enregistrés, et annoncés en une ligne (gagnants / perdants)
+let seerJids = []
+const resolveBets = (key, g) => {
+  seerJids = []
+  if (!g.bets?.size) return []
+  const impNums = new Set(g.imposters.map((p) => p.num))
+  const list = [...g.bets].map(([n, b]) => ({ num: n, jid: b.jid, target: b.target, hit: impNums.has(b.target) }))
+  recordBets(key, g.gameId, list)
+  const right = list.filter((b) => b.hit)
+  const wrong = list.length - right.length
+  seerJids = right.map((b) => b.jid)
+  if (!right.length) return [`🔮 ${count(list.length, 'spectateur a parié', 'spectateurs ont parié')} : personne n’a vu clair cette fois !`]
+  return [`🔮 *Voyant${right.length > 1 ? 's' : ''}* : ${right.map((b) => tag(b.jid)).join(', ')} ${right.length > 1 ? 'avaient' : 'avait'} flairé l’imposteur !${wrong ? ` (${count(wrong, 'pari raté', 'paris ratés')})` : ''}`]
 }
 
 // Texte de repli : total de points des participants après la partie
@@ -190,6 +204,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   endGame(g)
   saveRematch(g) // pour /revanche
   let news = []
+  seerJids = []
   const totals = new Map() // numéro → total de points après la partie
   try {
     const before = groupStats(key)
@@ -202,14 +217,17 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     const broken = brokenRecords(recordsBefore, groupRecords(key)).slice(0, 2).map((r) => `🏛️ *Nouveau record* — ${r.title} : ${r.holders.map((h) => tag(h.jid)).join(' & ')} (${r.text}), l’ancien était à ${r.previous.value} !`)
     const won = new Set(rows.filter((r) => r.won).map((r) => r.num))
     const bonds = relationNews(key, g.players, g.gameId, won) // rivalités et duos complices
-    news = [...progress(g, before, after), ...challenges, ...broken, ...bonds]
+    const styles = styleNews(key, g.players, after)
+    const seerNews = resolveBets(key, g)
+    news = [...progress(g, before, after), ...challenges, ...broken, ...bonds, ...styles, ...seerNews]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }
 
+  const seers = seerJids.slice() // copie locale : d'autres groupes peuvent conclure pendant les attentes ci-dessous
   const pts = gameLines(g)
   const imps = g.imposters.map((p) => tag(p.jid)).join(', ')
-  const mentions = [...g.imposters.map((p) => p.jid), ...jidsOf(g), ...extraMentions]
+  const mentions = [...g.imposters.map((p) => p.jid), ...jidsOf(g), ...extraMentions, ...seers]
   const winLine = winner === 'civils' ? `🎉 *Les civils gagnent !*` : `🥷 *${ie(g, 'L’imposteur gagne', 'Les imposteurs gagnent')} !*`
   const bilan = `${winLine}\n${host(winner === 'civils' ? 'civilsWin' : 'imposterWin')}\n${reason}\n\n${ie(g, '🥷 Imposteur', '🥷 Imposteurs')} : ${imps}\n${getMode(g.mode).reveal(g)}`
   const recap = `📜 *Récap des indices*\n${gameRecap(g)}`
@@ -225,5 +243,5 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     fallback: `🏁 *FIN DE PARTIE*\n\n${bilan}` + (pts.length ? `\n\n🏅 *Points de la partie*\n${pts.join('\n')}` : '') + totalsText(g, totals) + `\n\n${recap}${commands}`,
     mentions,
   })
-  if (image) return say(key, `${recap}${commands}`, jidsOf(g))
+  if (image) return say(key, `${recap}${commands}`, [...jidsOf(g), ...seers])
 }

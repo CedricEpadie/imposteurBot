@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { say, sayImage } from '../whatsapp/messenger.js'
 import { config } from '../config.js'
 import { makeLimiter } from '../core/limiter.js'
+import * as health from './health.js'
 
 // Polices embarquées (dossier fonts/) : DejaVu Sans + GNU Unifont en secours, pour que n’importe quel pseudo
 // (alphabets rares, symboles, emojis…) s’affiche, quelles que soient les polices installées sur le serveur.
@@ -45,9 +46,20 @@ export const renderStats = renders.stats
 export const renderIdle = renders.idle
 if (sharp && typeof sharp.cache === 'function') sharp.cache({ memory: 32, files: 0, items: 20 })
 
-export const svgToJpeg = (svg) => {
+// Chaque rendu est suivi par render/health.js : en cas de pannes ou de surcharge, le bot passe seul en cartes texte
+// (les appelants ont tous un repli texte et traitent l'erreur « mode dégradé » comme n'importe quel échec d'image).
+export const svgToJpeg = async (svg) => {
   if (!sharp) throw new Error('le module « sharp » n’est pas installé')
-  return renders.run(() => sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer())
+  if (!health.allow({ waiting: renders.stats().waiting })) throw Object.assign(new Error('mode dégradé : cartes texte'), { degraded: true })
+  const t0 = Date.now()
+  try {
+    const out = await renders.run(() => sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer())
+    health.report(true, Date.now() - t0)
+    return out
+  } catch (e) {
+    health.report(false, Date.now() - t0, { error: e.message })
+    throw e
+  }
 }
 
 // Envoie une image avec légende. Si l’image est impossible (sharp absent, erreur de rendu, envoi refusé),
@@ -59,7 +71,7 @@ export const sayVisual = async (chat, { svg, caption, fallback, mentions = [], f
       const sent = await sayImage(chat, image, caption, mentions)
       if (sent) return { image: true }
     } catch (e) {
-      console.warn('[imposteur] image impossible, repli en texte :', e.message)
+      if (!e.degraded) console.warn('[imposteur] image impossible, repli en texte :', e.message)
     }
   }
   await say(chat, fallback ?? caption, fallbackMentions)

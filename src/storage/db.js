@@ -79,6 +79,20 @@ const MIGRATIONS = [
   CREATE INDEX idx_accusations_group ON accusations (group_jid, voter, target);
   CREATE INDEX idx_accusations_game ON accusations (game_id);
   `,
+  `
+  -- v1.14 : paris des spectateurs (membres qui ne jouent pas) sur l'identité de l'imposteur. hit = 1 si le suspect était imposteur.
+  CREATE TABLE bets (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_jid TEXT NOT NULL,
+    game_id   TEXT NOT NULL,
+    num       TEXT NOT NULL,
+    jid       TEXT NOT NULL,
+    target    TEXT NOT NULL,
+    hit       INTEGER NOT NULL,
+    ts        INTEGER NOT NULL
+  );
+  CREATE INDEX idx_bets_group ON bets (group_jid, ts);
+  `,
 ]
 
 let db = null

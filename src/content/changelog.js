@@ -1,0 +1,41 @@
+// Nouveautés annoncées aux groupes après une mise à jour (une fois par groupe). Les plus récentes en premier.
+// À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
+export const CHANGELOG = [
+  {
+    version: '1.14.1',
+    items: ['📜 /aide affiche maintenant la liste des commandes, et /regles la carte des règles du jeu.'],
+  },
+  {
+    version: '1.14.0',
+    items: [
+      '🔮 Spectateurs : /pari @joueur pour deviner l’imposteur sans jouer. /voyants : le classement de ceux qui voient juste.',
+      '🎭 Le bot annonce quand un joueur change de style (« Le Bavard » devient « Le Silencieux »), chiffres à l’appui.',
+      '🛟 Si les images tombent en panne, le bot passe tout seul en cartes texte : la partie continue.',
+    ],
+  },
+  {
+    version: '1.13.0',
+    items: [
+      '⚔️ /versus @joueur : carte de duel entre deux joueurs. Rivalités et duos complices mis en scène.',
+      '🔁 /revanche : mêmes joueurs, nouveau mot, autre imposteur. Rappel du dimanche à 18 h : MVP provisoire et défis presque réussis.',
+    ],
+  },
+  {
+    version: '1.12.0',
+    items: [
+      '🏛️ /records : le panthéon du groupe (plus longue série, plus gros score, plus grand bluff).',
+      '🎉 Le présentateur a des phrases de fête (Ramadan, Noël, Pâques…). Nouvelles catégories : anime et jeux vidéo. Mots mieux équilibrés.',
+    ],
+  },
+  {
+    version: '1.11.0',
+    items: ['🏷️ Surnoms de joueur plus fins (24 styles) d’après ta façon de jouer : tape /stats pour voir le tien.'],
+  },
+]
+
+const parts = (v) => String(v).split('.').map((n) => Number(n) || 0)
+export const compareVersions = (a, b) => {
+  const [x, y] = [parts(a), parts(b)]
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0)
+  return 0
+}

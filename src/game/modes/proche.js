@@ -11,7 +11,7 @@ export default {
   labelPlural: '🎭 Mot proche : les imposteurs reçoivent un mot voisin… et ne savent pas qu’ils sont imposteurs !',
   // Règle en texte brut pour la carte des règles
   rule: { title: 'Variante « proche »', text: 'Avec /imposteur proche, l’imposteur reçoit un mot voisin (koki au lieu de ndolé) et ne sait pas qu’il l’est.' },
-  // Ligne ajoutée à l’aide (/imposteur aide) ; {P} est remplacé par le préfixe
+  // Ligne ajoutée à l’aide (/regles) ; {P} est remplacé par le préfixe
   helpLine: '🎭 *Variante* : *{P}imposteur proche* → l’imposteur reçoit un mot *voisin* (ex. koki au lieu de ndolé) et ne sait pas qu’il est l’imposteur !',
 
   secretLabel: 'mot secret',

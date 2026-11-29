@@ -43,14 +43,23 @@ export const config = {
   },
 
   // Anti-spam : délai (en secondes) entre deux usages d'une même commande par un même joueur (les admins en sont dispensés)
-  cooldowns: { etat: 10, stats: 15, top: 20, defis: 15, records: 20, versus: 20 },
+  cooldowns: { etat: 10, stats: 15, top: 20, defis: 15, records: 20, versus: 20, voyants: 20 },
 
   // Thème de fête des images : auto (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques, fête de l'Unité, Ramadan, Aïd, Tabaski selon la date),
   // ou halloween / noel / nouvelan / valentin / paques / cameroun / ramadan / aid / tabaski / none pour forcer
   theme: (env.THEME || 'auto').toLowerCase(),
 
   // Rendu des images : nombre maximum de rendus simultanés (les autres attendent leur tour ; limite la mémoire)
-  render: { concurrency: Math.max(1, Number(env.RENDER_CONCURRENCY ?? 2) || 2) },
+  // Résumé des nouveautés publié une fois par groupe après chaque mise à jour (ANNOUNCE_UPDATES=0 pour désactiver)
+  announceUpdates: !['0', 'false', 'non', 'no'].includes(String(env.ANNOUNCE_UPDATES ?? '1').toLowerCase()),
+
+  // Mode dégradé automatique : rendu « lent » au-delà de RENDER_SLOW_MS ; « surcharge » au-delà de RENDER_MAX_QUEUE images en attente ; nouvel essai toutes les RENDER_PROBE_MIN minutes
+  render: {
+    concurrency: Math.max(1, Number(env.RENDER_CONCURRENCY ?? 2) || 2),
+    slowMs: Math.max(1000, Number(env.RENDER_SLOW_MS ?? 20000) || 20000),
+    maxQueue: Math.max(2, Number(env.RENDER_MAX_QUEUE ?? 30) || 30),
+    probeMin: Math.max(1, Number(env.RENDER_PROBE_MIN ?? 5) || 5),
+  },
 
   // Numéros autorisés à utiliser les commandes admin (ajouter des mots, effacer les scores).
   // Le compte du bot lui-même est toujours admin.

@@ -30,8 +30,9 @@ const sendCard = async (jids, spec, fallbackText) => {
     if (delivery === 'text') content = { text: fallbackText }
     else content = { image: await renderCard(spec), mimetype: 'image/jpeg', ...(delivery === 'image' ? { viewOnce: true } : {}) }
   } catch (e) {
-    console.error('[imposteur] génération de la carte impossible :', e.message)
-    return { ok: false, error: `génération de la carte impossible (${e.message})` }
+    // Moteur d'images en panne ou en mode dégradé : le joueur reçoit son rôle en texte plutôt que rien
+    if (!e.degraded) console.error('[imposteur] génération de la carte impossible, envoi en texte :', e.message)
+    content = { text: fallbackText }
   }
   let lastError = 'erreur inconnue'
   for (const jid of [...new Set(jids.filter(Boolean))]) {

@@ -38,7 +38,7 @@ export const askTurn = async (key) => {
       header('clues', g) +
       `Chacun donne *un seul mot* (pas de phrase) en rapport avec son mot secret, sans le dire ni répéter l’indice d’un autre.\n` +
       `🚪 Aucun indice donné aux ${clueRounds} tours = *éjecté de la partie* !\n` +
-      `🔁 ${count(clueRounds, 'tour')} • ⏱️ ${clueSeconds} s par joueur\n${host('cluesStart')}\n\n` +
+      `🔁 ${count(clueRounds, 'tour')} • ⏱️ ${clueSeconds} s par joueur\n${host('cluesStart')}\n🔮 Spectateurs : *${config.prefix}pari @joueur* pour deviner l’imposteur !\n\n` +
       `📋 *Ordre de passage*\n${g.order.map((p, i) => `${i + 1}. ${tag(p.jid)}`).join('\n')}\n\n`
   } else if (pos === 1) {
     head = `🔁 *Tour ${round}/${clueRounds}* — on repart dans le même ordre !\n\n`

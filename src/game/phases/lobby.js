@@ -52,7 +52,7 @@ export const openLobby = async (key, me, modeId) => {
       `👥 Joueurs (1/${maxPlayers}) : ${tag(me.jid)}\n` +
       `➡️ Rejoindre : *${P}imposteur join*\n` +
       `▶️ Lancer : *${P}imposteur go* (lanceur), sinon départ automatique dans *${lobbySeconds} s* (${minPlayers} joueurs minimum)\n` +
-      `📖 Règles : *${P}imposteur aide*`,
+      `📖 Règles : *${P}regles* • Commandes : *${P}aide*`,
     [me.jid]
   )
   return say(key, formatQuestion(g), [me.jid])

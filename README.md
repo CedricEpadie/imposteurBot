@@ -107,7 +107,7 @@ Les scores sont **hebdomadaires** (voir v1.11) : `/top` = la semaine, `/top glob
 Les barèmes sont dans `src/config.js` (`scoring`).
 
 ### Identité visuelle (une seule charte)
-Toutes les images (cartes de rôle, tableau des indices, règles de `/imposteur aide`, graphique du dépouillement, bilan de fin de partie, `/imposteur etat`) sont dessinées avec `src/render/theme.js` (palette, police, largeur) et `src/render/kit.js` (titres, lignes, pastilles, barres, signature). Pour changer l'apparence de tout le jeu, modifier `theme.js`. Chaque image a un repli texte si `sharp` est absent ou si le rendu échoue (`sayVisual`).
+Toutes les images (cartes de rôle, tableau des indices, règles de `/regles`, graphique du dépouillement, bilan de fin de partie, `/imposteur etat`) sont dessinées avec `src/render/theme.js` (palette, police, largeur) et `src/render/kit.js` (titres, lignes, pastilles, barres, signature). Pour changer l'apparence de tout le jeu, modifier `theme.js`. Chaque image a un repli texte si `sharp` est absent ou si le rendu échoue (`sayVisual`).
 
 ### Pseudos et polices embarquées
 Le dossier `fonts/` contient DejaVu Sans (police de la charte) et GNU Unifont (secours pour presque tout Unicode) : les pseudos en alphabets rares, en lettres décoratives, en emojis ou en CJK s'affichent même sur un serveur sans ces polices. Au démarrage, `render/svg.js` crée une configuration fontconfig privée qui ajoute ce dossier. `cleanName` (game/players.js) normalise les lettres décoratives (𝐃𝐄𝐍𝐄𝐌 → DENEM) et retire invisibles et accents empilés ; un pseudo vide devient son numéro.
@@ -165,10 +165,12 @@ Réservées au compte du bot et aux numéros listés dans `ADMIN_NUMBERS` (`.env
 | `/stats [@joueur]` · `/stats global` | statistiques de la semaine · depuis le début |
 | `/defis` | les trois défis de la semaine et ta progression |
 | `/records` | le panthéon du groupe (records à vie) |
+| `/pari @joueur` | spectateur (qui ne joue pas) : parie sur l'imposteur jusqu'au vote ; `/voyants` (`global`) : classement de ceux qui devinent le plus souvent |
 | `/versus @joueur` · `/versus @a @b` | carte de duel (toi contre lui, ou deux joueurs) ; ajoute `semaine` pour les stats de la semaine |
 | `/revanche` | relance une partie avec les mêmes joueurs (réservé à ceux de la dernière partie) |
 | `/imposteur ajouter …` / `reset` | admin : ajouter des mots / effacer les scores |
-| `/imposteur aide` | règles |
+| `/aide` | liste des commandes (texte) |
+| `/regles` | carte des règles du jeu (image) |
 
 Raccourcis : `/defis` `/join` `/go` `/mot` `/etat` `/vote` `/stop` `/top` `/stats` `/test` `/aide` `/mode` `/format` `/packs`.
 
@@ -355,3 +357,16 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 - **`/revanche`** (`game/rematch.js`) : relance tout de suite avec les mêmes joueurs (même mode, même format), un nouveau mot, de nouveaux rôles ; les imposteurs de la partie précédente ne le sont pas deux fois de suite quand il reste assez d'autres joueurs.
   Réservé aux joueurs de la dernière partie terminée, pendant 6 h (`config.data.sessionGapHours`) ; refusée si une partie est déjà ouverte ou en cours.
 - **Rappel du dimanche à 18 h** (`game/seasons.js`) : une fois par groupe et par semaine (groupes qui ont joué), le bot annonce le **MVP provisoire**, l'avance sur le 2e, les heures restantes et les **défis presque réussis** (au moins la moitié faite).
+
+
+## Voyants, style annoncé, mode dégradé, nouveautés (v1.14)
+
+- **Paris des spectateurs** (`commands/pari.js`, `storage/bets.js`, migration 6 → table `bets`) : un membre qui ne joue pas tape `/pari @joueur` pendant la partie (de la distribution au débat) ; il peut changer d'avis jusqu'au vote.
+  À la fin, les paris sont résolus (réussi si le joueur désigné était imposteur), enregistrés, et une ligne « Voyants » annonce qui a flairé l'imposteur. Les paris survivent à un redémarrage (sauvegarde de la partie).
+  Aucun effet sur les points des joueurs. **`/voyants`** : classement de la semaine (`global` : depuis le début), par bonnes devinettes puis taux de réussite. Le « Voyant de la semaine » s'ajoute à l'annonce du lundi.
+- **Changement de style annoncé** (`game/stylechange.js`) : le premier surnom d'un joueur est annoncé à sa 5e partie, puis chaque vrai changement (« Le Bavard » → « Le Silencieux ») avec la raison chiffrée et une phrase d'humour.
+  Anti yo-yo : au moins 3 parties depuis la dernière annonce, et le nouveau style doit dépasser l'ancien de plus de 20 %. 2 annonces au plus par partie ; mémoire dans les réglages (`style:<numéro>`), effacée par la remise à zéro des scores.
+- **Mode dégradé automatique** (`render/health.js`) : tous les rendus d'images sont suivis. 3 problèmes d'affilée, ou la moitié des 5+ derniers rendus en échec ou trop lents (`RENDER_SLOW_MS`, 20 s), ou une file de plus de `RENDER_MAX_QUEUE` (30) images :
+  le bot passe en **cartes texte** (chaque image a déjà son repli ; les rôles privés partent en texte), prévient les admins (`ADMIN_NUMBERS`), puis refait un essai toutes les `RENDER_PROBE_MIN` (5) minutes et revient aux images quand ça va mieux, avec une alerte de retour.
+- **Nouveautés après mise à jour** (`game/updates.js`, `content/changelog.js`) : au démarrage d'une nouvelle version, chaque groupe connu reçoit **une fois** un court résumé (3 versions au plus) ; un groupe en pleine partie attend. Réglage `changelog_seen`. `ANNOUNCE_UPDATES=0` coupe la fonction.
+  Pour une prochaine version : ajouter une entrée en tête de `src/content/changelog.js`.

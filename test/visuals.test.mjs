@@ -6,14 +6,21 @@ const b = await boot()
 const { getGame } = await import('../src/game/store.js')
 const { C } = await import('../src/render/theme.js')
 
-test('/aide : carte des règles en image, commandes en légende', async () => {
+test('/regles : carte des règles en image ; /aide : liste des commandes en texte', async () => {
   b.mark()
-  await b.send(G, PL[0], '/aide')
+  await b.send(G, PL[0], '/regles')
   const svg = b.image(/les règles en image/)
   assert.match(svg, /RÈGLES DU JEU/)
   assert.match(svg, /POINTS/)
   assert.match(svg, /Variante « proche »/, 'les variantes de mode figurent sur la carte')
-  assert.ok(b.has(/imposteur etat/) && b.has(/top global/), 'les commandes restent en texte')
+  assert.ok(b.has(/\/aide/), 'la légende renvoie vers /aide')
+  b.mark()
+  await b.send(G, PL[0], '/aide')
+  assert.ok(b.has(/imposteur etat/) && b.has(/top global/) && b.has(/\/pari/) && b.has(/\/regles/), 'toutes les commandes sont listées')
+  assert.ok(!b.image(/./), 'pas d’image pour /aide')
+  b.mark()
+  await b.send(G, PL[1], '/imposteur règles')
+  assert.ok(b.image(/les règles en image/), 'alias accentué')
 })
 
 test('charte : toutes les images utilisent la même palette et la même police', async () => {

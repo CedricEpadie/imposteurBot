@@ -57,5 +57,5 @@ export const handleCommand = async (chat, isGroup, me, text, mentioned = []) => 
   // Pas de sous-commande, ou un nom de mode : ouverture d’une partie
   if (!word || resolveMode(word)) return openCommand.run(ctx)
 
-  return say(chat, `Commande inconnue. Tape *${P}imposteur aide* pour les règles et les commandes.`)
+  return say(chat, `Commande inconnue. Tape *${P}aide* pour la liste des commandes et *${P}regles* pour les règles.`)
 }

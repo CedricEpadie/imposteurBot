@@ -9,6 +9,7 @@ import { sayVisual } from '../render/svg.js'
 import { say } from '../whatsapp/messenger.js'
 import { rankingSvg } from '../render/ranking.js'
 import { activeTheme, greeting } from '../render/seasonal.js'
+import { seerRanking } from '../storage/bets.js'
 import { weekChallenges } from './challenges.js'
 import { count } from './wording.js'
 
@@ -49,6 +50,11 @@ export const announceSeasons = async (now = new Date(Date.now())) => {
     const won = weekAwards(stats).filter((a) => jidOf.has(a.player.num))
     const awards = won.map((a) => `${a.icon} ${a.name} : ${tag(jidOf.get(a.player.num))} (${a.unit(a.value)})`)
     awards.winners = won.map((a) => jidOf.get(a.player.num))
+    const seer = seerRanking(group, weekWindow(key), 1)[0]
+    if (seer && seer.hits >= 1) {
+      awards.push(`🔮 Voyant de la semaine : ${tag(seer.jid)} (${count(seer.hits, 'bonne devinette')})`)
+      awards.winners.push(seer.jid)
+    }
     const defis = [...stats.values()].reduce((n, s) => n + weekChallenges(group, key).filter((c) => (c.of(s) || 0) >= c.goal).length, 0)
     const theme = activeTheme(now)
     const hello = theme ? `${greeting(theme)}\n\n` : ''
