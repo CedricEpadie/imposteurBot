@@ -19,6 +19,9 @@ import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
 import { groupRecords, brokenRecords } from '../../storage/records.js'
+import { recordAccusations } from '../../storage/relations.js'
+import { relationNews } from '../relations.js'
+import { saveRematch } from '../rematch.js'
 import { completeChallenges } from '../challenges.js'
 import { titlesOf, nicknameOf, MIN_GAMES } from '../titles.js'
 import { askTurn } from './clues.js'
@@ -61,6 +64,11 @@ export const ejectForSilence = async (key, g, p) => {
 export const resolveVote = async (key, g, { accused, tie, ranking }) => {
   const multi = g.format === 'rounds'
   const extra = ranking.map(([p]) => p.jid)
+  try {
+    recordAccusations(key, g.gameId, [...(g.votes || [])].map(([voter, target]) => [voter.num, target.num])) // qui a voté contre qui (rivalités, /versus)
+  } catch (e) {
+    console.error('[imposteur] votes non enregistrés :', e.message)
+  }
 
   if (!accused) {
     const why = tie
@@ -180,6 +188,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   if (!g) return
   const rows = finalizeScores(g, winner, viaGuess)
   endGame(g)
+  saveRematch(g) // pour /revanche
   let news = []
   const totals = new Map() // numéro → total de points après la partie
   try {
@@ -191,7 +200,9 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     const after = groupStats(key)
     for (const r of rows) if (after.has(r.num)) totals.set(r.num, after.get(r.num).points)
     const broken = brokenRecords(recordsBefore, groupRecords(key)).slice(0, 2).map((r) => `🏛️ *Nouveau record* — ${r.title} : ${r.holders.map((h) => tag(h.jid)).join(' & ')} (${r.text}), l’ancien était à ${r.previous.value} !`)
-    news = [...progress(g, before, after), ...challenges, ...broken]
+    const won = new Set(rows.filter((r) => r.won).map((r) => r.num))
+    const bonds = relationNews(key, g.players, g.gameId, won) // rivalités et duos complices
+    news = [...progress(g, before, after), ...challenges, ...broken, ...bonds]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }
@@ -203,7 +214,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   const bilan = `${winLine}\n${host(winner === 'civils' ? 'civilsWin' : 'imposterWin')}\n${reason}\n\n${ie(g, '🥷 Imposteur', '🥷 Imposteurs')} : ${imps}\n${getMode(g.mode).reveal(g)}`
   const recap = `📜 *Récap des indices*\n${gameRecap(g)}`
   const newsText = news.length ? `\n\n${news.join('\n')}` : ''
-  const commands = `${newsText}\n\n🏆 *${P}top* : classement • *${P}stats* : tes stats • *${P}records* : panthéon • Rejouer : *${P}imposteur*`
+  const commands = `${newsText}\n\n🏆 *${P}top* : classement • *${P}stats* : tes stats • *${P}records* : panthéon • *${P}revanche* : mêmes joueurs • Rejouer : *${P}imposteur*`
 
   await typing(key, 1500)
   // Bilan en image (vainqueur, imposteurs, mots, points, classement), puis les indices et les commandes en texte.

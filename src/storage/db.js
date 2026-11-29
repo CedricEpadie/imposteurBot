@@ -66,6 +66,19 @@ const MIGRATIONS = [
     imp_wins  INTEGER NOT NULL DEFAULT 0
   );
   `,
+  `
+  -- v1.13 : qui vote contre qui (rivalités, duels /versus). Un vote par ligne ; les abstentions ne sont pas enregistrées.
+  CREATE TABLE accusations (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_jid TEXT NOT NULL,
+    game_id   TEXT NOT NULL,
+    voter     TEXT NOT NULL,
+    target    TEXT NOT NULL,
+    ts        INTEGER NOT NULL
+  );
+  CREATE INDEX idx_accusations_group ON accusations (group_jid, voter, target);
+  CREATE INDEX idx_accusations_game ON accusations (game_id);
+  `,
 ]
 
 let db = null

@@ -165,6 +165,8 @@ Réservées au compte du bot et aux numéros listés dans `ADMIN_NUMBERS` (`.env
 | `/stats [@joueur]` · `/stats global` | statistiques de la semaine · depuis le début |
 | `/defis` | les trois défis de la semaine et ta progression |
 | `/records` | le panthéon du groupe (records à vie) |
+| `/versus @joueur` · `/versus @a @b` | carte de duel (toi contre lui, ou deux joueurs) ; ajoute `semaine` pour les stats de la semaine |
+| `/revanche` | relance une partie avec les mêmes joueurs (réservé à ceux de la dernière partie) |
 | `/imposteur ajouter …` / `reset` | admin : ajouter des mots / effacer les scores |
 | `/imposteur aide` | règles |
 
@@ -340,3 +342,16 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
   Les ex æquo sont tous cités ; un record n'apparaît qu'à partir d'un seuil minimum. **Quand un record tombe**, la fin de partie l'annonce (2 au plus par partie ; jamais les tout premiers records d'un groupe).
 - **Voix de fête** (`game/voice-fetes.js`) : pendant chaque fête (Ramadan, Aïd, Tabaski, Pâques, Noël, Nouvel An, Halloween, Saint-Valentin, fête de l'Unité), une phrase sur deux du présentateur vient de la voix de fête :
   ouverture, indices, débat, vote, dépouillement, joueur démasqué ou accusé à tort, victoire. Les moments absents gardent la voix habituelle. Mêmes règles que la voix normale (jamais le mot « imposteur », jamais deux fois de suite la même phrase).
+
+
+## Duels, rivalités, revanche, rappel du dimanche (v1.13)
+
+- **`/versus @joueur`** te compare à ce joueur, **`/versus @a @b`** compare deux joueurs (`semaine` pour les stats de la semaine). La carte met en gold le meilleur de chaque ligne
+  (parties, victoires, points, imposteur, civil, votes justes, série, MVP), puis le **face-à-face** : votes l'un contre l'autre, victoires quand l'un est imposteur et l'autre civil, résultats côte à côte dans la même équipe.
+  Le face-à-face utilise tout l'historique (table `accusations`, migration 5, + `results`).
+- **Rivalités et duos** (`game/relations.js`) : à la fin d'une partie, le bot annonce (une ligne au plus, jamais deux fois le même palier) :
+  une **rivalité** quand deux joueurs ont chacun voté contre l'autre 3, 6, 10, 15, 25 fois ; un **acharnement** quand l'un vote 5, 10, 20 fois contre l'autre qui ne rend presque rien (et que c'est au moins 40 % de ses votes) ;
+  un **duo complice** quand deux joueurs, qui viennent de gagner ensemble, comptent 5, 10, 20, 40 parties dans la même équipe avec au moins 70 % de victoires. Les phrases changent à chaque fois.
+- **`/revanche`** (`game/rematch.js`) : relance tout de suite avec les mêmes joueurs (même mode, même format), un nouveau mot, de nouveaux rôles ; les imposteurs de la partie précédente ne le sont pas deux fois de suite quand il reste assez d'autres joueurs.
+  Réservé aux joueurs de la dernière partie terminée, pendant 6 h (`config.data.sessionGapHours`) ; refusée si une partie est déjà ouverte ou en cours.
+- **Rappel du dimanche à 18 h** (`game/seasons.js`) : une fois par groupe et par semaine (groupes qui ont joué), le bot annonce le **MVP provisoire**, l'avance sur le 2e, les heures restantes et les **défis presque réussis** (au moins la moitié faite).

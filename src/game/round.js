@@ -25,7 +25,11 @@ export const setupGame = (g) => {
   g.pairHash = pair.hash // pour les statistiques d’équilibre (balance.js)
   // tirage pondéré : qui l’a été récemment a moins de chances de l’être encore (voir fairness.js)
   const weights = imposterWeights(g.key, g.players)
-  g.imposters = weightedSample(g.players, (p) => weights.get(p), imposterCount(g))
+  // revanche : les imposteurs de la partie précédente passent leur tour tant qu'il reste assez d'autres joueurs
+  const need = imposterCount(g)
+  const pool = g.avoid?.size && g.players.filter((p) => !g.avoid.has(p.num)).length >= need ? g.players.filter((p) => !g.avoid.has(p.num)) : g.players
+  delete g.avoid
+  g.imposters = weightedSample(pool, (p) => weights.get(p), need)
   g.eliminated = new Set()
   g.manche = 1
   g.clues = []

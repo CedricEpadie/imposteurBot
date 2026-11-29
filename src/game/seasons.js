@@ -4,8 +4,9 @@ import { config } from '../config.js'
 import { tag } from '../core/utils.js'
 import { isConnected } from '../core/heartbeat.js'
 import { getSetting, setSetting } from '../storage/settings.js'
-import { groupsWithGames, weekRanking, previousWeekKey, weekLabel, weekWindow, groupStats, recordChampion } from '../storage/scores.js'
+import { groupsWithGames, weekRanking, weekKey, previousWeekKey, weekLabel, weekWindow, groupStats, recordChampion, challengeDone } from '../storage/scores.js'
 import { sayVisual } from '../render/svg.js'
+import { say } from '../whatsapp/messenger.js'
 import { rankingSvg } from '../render/ranking.js'
 import { activeTheme, greeting } from '../render/seasonal.js'
 import { weekChallenges } from './challenges.js'
@@ -66,10 +67,52 @@ export const announceSeasons = async (now = new Date(Date.now())) => {
   return sent
 }
 
+// Rappel du dimanche (à partir de 18 h) : MVP provisoire, écart avec le 2e, défis presque réussis. Une seule fois par groupe et par semaine.
+export const REMIND_HOUR = 18
+export const remindWeek = async (now = new Date(Date.now())) => {
+  if (now.getDay() !== 0 || now.getHours() < REMIND_HOUR) return 0
+  const key = weekKey(now)
+  const hoursLeft = 24 - now.getHours()
+  let sent = 0
+  for (const group of groupsWithGames(key)) {
+    if (getSetting(group, 'week_reminded') === key) continue
+    const rows = weekRanking(group, key, 10)
+    if (!rows.length) continue
+    const stats = groupStats(group, weekWindow(key))
+    const mvp = rows[0]
+    const gap = rows[1] ? mvp.points - rows[1].points : null
+    // Défis presque réussis : au moins la moitié faite, pas encore relevé ; les plus proches d'abord
+    const near = []
+    const jidOf = new Map(rows.map((r) => [r.num, r.jid]))
+    for (const c of weekChallenges(group, key)) {
+      for (const s of stats.values()) {
+        const v = c.of(s) || 0
+        if (v >= c.goal || v * 2 < c.goal || challengeDone(group, key, c.id, s.num)) continue
+        near.push({ c, jid: s.jid || jidOf.get(s.num), v, left: c.goal - v, ratio: v / c.goal })
+      }
+    }
+    near.sort((a, b) => b.ratio - a.ratio || a.left - b.left)
+    const nearLines = near.slice(0, 4).map((x) => `${x.c.tier.icon} ${tag(x.jid)} : encore ${x.left} pour « ${x.c.text.toLowerCase()} » (${x.v}/${x.c.goal})`)
+    const theme = activeTheme(now)
+    const text =
+      `${theme ? `${greeting(theme)}\n\n` : ''}⏰ *Dernières heures de la semaine !* Il reste environ ${hoursLeft} h avant la remise à zéro (${weekLabel(key)}).\n\n` +
+      `👑 *MVP provisoire* : ${tag(mvp.jid)} — ${count(mvp.points, 'point')}${gap === null ? '' : gap === 0 ? ` (à égalité avec ${tag(rows[1].jid)} !)` : ` (${count(gap, 'point')} d’avance sur ${tag(rows[1].jid)})`}` +
+      (rows[1] && gap !== null && gap <= 6 ? `\n🔥 ${tag(rows[1].jid)} peut encore tout renverser : une partie suffit !` : '') +
+      (nearLines.length ? `\n\n🎯 *Défis presque réussis*\n${nearLines.join('\n')}` : '') +
+      `\n\n🎮 Une dernière partie ? *${config.prefix}imposteur* • ${config.prefix}top : le classement • ${config.prefix}defis : les défis`
+    await say(group, text, [...new Set([mvp.jid, rows[1]?.jid, ...near.slice(0, 4).map((x) => x.jid)].filter(Boolean))])
+    setSetting(group, 'week_reminded', key)
+    sent++
+  }
+  return sent
+}
+
 // Vérifie régulièrement (le bot doit être connecté pour écrire dans les groupes)
 export const startSeasons = () => {
   const run = () => {
-    if (isConnected()) announceSeasons().catch((e) => console.error('[imposteur] annonce de la semaine :', e.message))
+    if (!isConnected()) return
+    announceSeasons().catch((e) => console.error('[imposteur] annonce de la semaine :', e.message))
+    remindWeek().catch((e) => console.error('[imposteur] rappel du dimanche :', e.message))
   }
   const first = setTimeout(run, 60_000)
   const timer = setInterval(run, 30 * 60_000)

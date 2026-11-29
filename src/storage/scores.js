@@ -205,9 +205,11 @@ export const playerStats = (groupJid, num, { period = 'global', week = weekKey()
 export const resetScores = (groupJid = null) => {
   const db = getDb()
   if (groupJid) {
-    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%')").run(groupJid)
+    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%')").run(groupJid)
+    db.prepare('DELETE FROM accusations WHERE group_jid = ?').run(groupJid)
     return Number(db.prepare('DELETE FROM results WHERE group_jid = ?').run(groupJid).changes)
   }
-  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%'")
+  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%'")
+  db.exec('DELETE FROM accusations')
   return Number(db.prepare('DELETE FROM results').run().changes)
 }
