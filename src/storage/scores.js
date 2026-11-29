@@ -284,3 +284,37 @@ export const resetScores = (groupJid = null) => {
   db.exec("DELETE FROM settings WHERE key LIKE 'style:%'")
   return Number(db.prepare('DELETE FROM results').run().changes)
 }
+
+// Classement par camp (« imposteur » ou « civil ») depuis le début : taux de victoire dans ce camp, au moins `min` parties.
+export const ROLE_MIN_GAMES = { imposteur: 3, civil: 5 }
+export const roleRanking = (groupJid, role, limit = 10, min = ROLE_MIN_GAMES[role] || 3) => {
+  const rows = getDb()
+    .prepare(
+      `SELECT num, SUM(won) AS wins, COUNT(*) AS games, SUM(points) AS points,
+        (SELECT r2.name FROM results r2 WHERE r2.group_jid = results.group_jid AND r2.num = results.num AND r2.name IS NOT NULL ORDER BY r2.id DESC LIMIT 1) AS name
+       FROM results WHERE group_jid = ? AND role = ? GROUP BY num HAVING COUNT(*) >= ?`
+    )
+    .all(groupJid, role, min)
+    .map((r) => ({ num: r.num, name: r.name, wins: Number(r.wins), games: Number(r.games), points: Number(r.points), rate: Number(r.wins) / Number(r.games) }))
+    .sort((a, b) => b.rate - a.rate || b.wins - a.wins || b.games - a.games)
+    .slice(0, limit)
+  for (const r of rows) {
+    try {
+      r.prestige = JSON.parse(getSetting(groupJid, `prestige:${r.num}`) || 'null')?.n || 0
+    } catch {
+      r.prestige = 0
+    }
+  }
+  return rows
+}
+
+// Dernière partie et nombre de parties de chaque joueur avant maintenant : Map numéro → { ts, games }
+export const lastSeen = (groupJid, nums) => {
+  const out = new Map()
+  const st = getDb().prepare('SELECT MAX(ts) AS ts, COUNT(*) AS games FROM results WHERE group_jid = ? AND num = ?')
+  for (const n of nums) {
+    const r = st.get(groupJid, n)
+    if (r && Number(r.games) > 0) out.set(n, { ts: Number(r.ts), games: Number(r.games) })
+  }
+  return out
+}

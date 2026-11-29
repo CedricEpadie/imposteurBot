@@ -5,6 +5,8 @@ import { say } from '../whatsapp/messenger.js'
 import { sayVisual } from '../render/svg.js'
 import { groupeSvg, hourText } from '../render/groupe.js'
 import { groupIdentity } from '../storage/groupinfo.js'
+import { cleanName } from '../game/players.js'
+import { stars } from '../game/levels.js'
 import { count } from '../game/wording.js'
 
 export default {
@@ -22,6 +24,8 @@ export default {
       info.hour && `🕘 Heure favorite : ${hourText(info.hour.from)} (${info.hour.share} % des parties)`,
       info.pack && `📦 Pack favori : ${info.pack.name} (${count(info.pack.games, 'partie')})`,
       info.style && `🎭 Style dominant : ${info.style.nickname} (${count(info.style.players, 'joueur')})`,
+      info.trend && (info.trend.cur.games || info.trend.prev.games) && `📈 ${info.trend.cur.label} : ${count(info.trend.cur.games, 'partie')} (${info.trend.prev.label} : ${info.trend.prev.games})${info.trend.cur.impRate !== null && info.trend.prev.impRate !== null ? ` • imposteur ${info.trend.cur.impRate} % (${info.trend.prev.impRate} %)` : ''}`,
+      info.hall?.length && `⭐ Hall des prestiges : ${info.hall.map((r) => `${stars(r.n)} ${cleanName(r.name) || `+${r.num}`}`).join(', ')}`,
     ].filter(Boolean)
     await sayVisual(chat, {
       svg: () => groupeSvg(info),

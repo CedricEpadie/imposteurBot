@@ -1,6 +1,7 @@
 // Carte d'identité du groupe (/groupe).
+import { cleanName } from '../game/players.js'
 import { C, W } from './theme.js'
-import { canvas, heading, t, rect, clip, fit } from './kit.js'
+import { canvas, heading, section, t, rect, clip, fit } from './kit.js'
 import { count } from '../game/wording.js'
 
 const tile = (x, y, w, h, title, main, detail, color) =>
@@ -31,6 +32,33 @@ export const groupeSvg = (info) => {
     tile(36 + tw + 12, y, tw, h, 'PACK FAVORI', info.pack && clip(info.pack.plain, 14), info.pack && count(info.pack.games, 'partie'), C.gold)
   y += h + 12
   body += tile(36, y, W - 72, h, 'STYLE DOMINANT', info.style && info.style.nickname, info.style && `${count(info.style.players, 'joueur')} sur le groupe`, C.blue)
-  y += h + 20
+  y += h + 44
+  const tr = info.trend
+  if (tr && (tr.cur.games || tr.prev.games)) {
+    body += section(y, `TENDANCE · ${tr.cur.label.toUpperCase()} / ${tr.prev.label.toUpperCase()}`, C.blue)
+    y += 40
+    const diff = tr.cur.games - tr.prev.games
+    const gamesMain = `${tr.cur.games} ${tr.cur.games > 1 ? 'parties' : 'partie'}`
+    const impMain = tr.cur.impRate === null ? '—' : `${tr.cur.impRate} %`
+    const dImp = tr.cur.impRate !== null && tr.prev.impRate !== null ? tr.cur.impRate - tr.prev.impRate : null
+    const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '=')
+    body +=
+      tile(36, y, tw, 146, 'PARTIES', gamesMain, `${sign(diff)} vs ${tr.prev.label} (${tr.prev.games})`, diff >= 0 ? C.green : C.red) +
+      tile(36 + tw + 12, y, tw, 146, 'IMPOSTEUR', impMain, dImp === null ? 'pas de comparaison' : `${sign(dImp)} pts vs ${tr.prev.label}`, C.red)
+    y += 146 + 44
+  }
+  if (info.hall?.length) {
+    body += section(y, 'HALL DES PRESTIGES', C.gold)
+    y += 40
+    for (const r of info.hall) {
+      const date = r.ts ? new Date(r.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+      body +=
+        rect(36, y, W - 72, 52, { r: 16, fill: C.panel }) +
+        t(60, y + 35, `${'★'.repeat(Math.min(r.n, 3))}${r.n > 3 ? r.n : ''} ${clip(cleanName(r.name) || `+${r.num}`, 18)}`, { size: 24, weight: 'bold', fill: C.gold, maxW: 420, minSize: 16 }) +
+        t(W - 60, y + 35, `Prestige ${r.n}${date ? ` · ${date}` : ''}`, { size: 21, fill: C.muted, anchor: 'end', maxW: 380, minSize: 14 })
+      y += 60
+    }
+    y += 10
+  }
   return canvas(y, C.gold, body)
 }

@@ -35,10 +35,10 @@ const podium = (rows, y, mvp = false) => {
         ? `<path d="M-24,14 L-24,-12 L-12,2 L0,-18 L12,2 L24,-12 L24,14 Z" fill="${m.fill}" transform="translate(${cx} ${base - h - 32})"/>`
         : badge(cx, base - h - 30, 22, String(idx + 1), { fill: m.fill, color: m.text, size: 26 })) +
       rect(x, base - h, cw, h, { r: 20, fill: m.fill }) +
-      t(cx, base - h + 64, String(r.points), { size: 60, weight: 'bold', fill: m.text, anchor: 'middle', maxW: cw - 24 }) +
-      t(cx, base - h + 96, r.points > 1 ? 'points' : 'point', { size: 26, weight: 'bold', fill: m.text, anchor: 'middle' }) +
-      t(cx, base - h + 126, count(r.wins, 'victoire'), { size: 24, fill: m.text, anchor: 'middle', maxW: cw - 24 }) +
-      t(cx, base - h + 154, count(r.games, 'partie'), { size: 24, fill: m.text, anchor: 'middle', maxW: cw - 24 })
+      t(cx, base - h + 64, r.big ?? String(r.points), { size: 60, weight: 'bold', fill: m.text, anchor: 'middle', maxW: cw - 24 }) +
+      t(cx, base - h + 96, r.unit ?? (r.points > 1 ? 'points' : 'point'), { size: 26, weight: 'bold', fill: m.text, anchor: 'middle' }) +
+      t(cx, base - h + 126, r.line2 ?? count(r.wins, 'victoire'), { size: 24, fill: m.text, anchor: 'middle', maxW: cw - 24 }) +
+      t(cx, base - h + 154, r.line3 ?? count(r.games, 'partie'), { size: 24, fill: m.text, anchor: 'middle', maxW: cw - 24 })
   }
   return out
 }
@@ -51,7 +51,7 @@ export const rankingSvg = (rows, { title = 'CLASSEMENT', subtitle = 'Les meilleu
   y += 340
 
   rows.slice(3).forEach((r, i) => {
-    const stats = `${count(r.points, 'pt')} · ${count(r.wins, 'victoire')} / ${count(r.games, 'partie')}`
+    const stats = r.big ? `${r.big} · ${r.wins}/${r.games}` : `${count(r.points, 'pt')} · ${count(r.wins, 'victoire')} / ${count(r.games, 'partie')}`
     const room = W - 58 - emWidth(stats) * 22 - 116 - 24 // place laissée au nom, à gauche des statistiques
     body +=
       rect(36, y, W - 72, 56, { r: 16, fill: i % 2 ? C.panel : C.panel2 }) +

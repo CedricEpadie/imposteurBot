@@ -7,6 +7,7 @@ import { config } from '../config.js'
 import { num, tag } from '../core/utils.js'
 import { groupStats, withPeers, weekKey, weekLabel, weekWindow } from '../storage/scores.js'
 import { styleClash } from '../game/stylematch.js'
+import { packDuel, packName } from '../storage/packstats.js'
 import { headToHead, duelVotes } from '../storage/relations.js'
 
 export default {
@@ -37,16 +38,19 @@ export default {
     const h = headToHead(chat, A, B)
     const v = duelVotes(chat, A, B)
     const h2h = { ...h, ...v }
+    const pd = packDuel(chat, A, B)
+    const packLine = pd && (pd.aRate === pd.bRate ? null : `📦 Sur ${packName(pd.pack)}, ${tag(pd.aRate > pd.bRate ? ja : jb)} gagne ${Math.max(pd.aRate, pd.bRate)} % contre ${Math.min(pd.aRate, pd.bRate)} %`)
+    if (pd) h2h.pack = { name: packName(pd.pack, { emoji: false }), aRate: pd.aRate, bRate: pd.bRate }
     const cmp = compare(a, b)
     const lines = cmp.rows.map((r) => `${r.win === 'a' ? '🔵' : r.win === 'b' ? '🔴' : '⚪'} ${r.label.toLowerCase()} : ${r.a} — ${r.b}`)
-    const verdict = cmp.aWins === cmp.bWins ? 'Égalité parfaite !' : `Avantage : ${tag(cmp.aWins > cmp.bWins ? ja : jb)} (${Math.max(cmp.aWins, cmp.bWins)} lignes sur ${cmp.rows.length})`
+    const verdict = cmp.aWins === cmp.bWins ? 'Égalité parfaite !' : `Avantage : ${tag(cmp.aWins > cmp.bWins ? ja : jb)} (${Math.max(cmp.aWins, cmp.bWins)} ${Math.max(cmp.aWins, cmp.bWins) > 1 ? 'lignes' : 'ligne'} sur ${cmp.rows.length})`
     const clash = styleClash(a.career || a, b.career || b)
     const text =
       `⚔️ *Duel* ${tag(ja)} 🆚 ${tag(jb)} — ${week ? `semaine ${weekLabel(key)}` : 'depuis le début'}\n\n${lines.join('\n')}\n\n` +
-      `🗳️ Votes l’un contre l’autre : ${v.aToB} — ${v.bToA}\n🥊 Quand ils s’affrontent : ${h.aWinsVs} — ${h.bWinsVs} (${h.versus} parties)\n🤝 Même équipe : ${h.sameTeamWins}/${h.sameTeam} victoires${clash ? `\n\n${clash}` : ''}\n\n🏁 ${verdict}`
+      `🗳️ Votes l’un contre l’autre : ${v.aToB} — ${v.bToA}\n🥊 Quand ils s’affrontent : ${h.aWinsVs} — ${h.bWinsVs} (${h.versus} parties)\n🤝 Même équipe : ${h.sameTeamWins}/${h.sameTeam} victoires${packLine ? `\n${packLine}` : ''}${clash ? `\n\n${clash}` : ''}\n\n🏁 ${verdict}`
     await sayVisual(chat, {
       svg: () => versusSvg(a, b, h2h, { period: week ? 'week' : 'global', label: weekLabel(key) }),
-      caption: `⚔️ *Duel* ${tag(ja)} 🆚 ${tag(jb)}${clash ? `\n${clash}` : ''}\n🏁 ${verdict}`,
+      caption: `⚔️ *Duel* ${tag(ja)} 🆚 ${tag(jb)}${packLine ? `\n${packLine}` : ''}${clash ? `\n${clash}` : ''}\n🏁 ${verdict}`,
       fallback: text,
       mentions: [ja, jb],
     })

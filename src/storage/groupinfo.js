@@ -16,6 +16,39 @@ const mode = (values) => {
   return top ? { key: top[0], n: top[1] } : null
 }
 
+export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+// Hall des prestiges : [{ num, name, n, ts }] (plus haut prestige d'abord, puis le plus ancien)
+export const prestigeHall = (groupJid, limit = 5) => {
+  const out = []
+  for (const r of getDb().prepare("SELECT key, value FROM settings WHERE group_jid = ? AND key LIKE 'prestige:%'").all(groupJid)) {
+    try {
+      const v = JSON.parse(r.value)
+      if (!v?.n) continue
+      const num = r.key.slice(9)
+      const name = getDb().prepare('SELECT name FROM results WHERE group_jid = ? AND num = ? AND name IS NOT NULL ORDER BY id DESC LIMIT 1').get(groupJid, num)?.name
+      out.push({ num, name, n: v.n, ts: v.ts || 0 })
+    } catch {
+      /* ignoré */
+    }
+  }
+  return out.sort((a, b) => b.n - a.n || a.ts - b.ts).slice(0, limit)
+}
+
+// Tendance : mois en cours et mois précédent (heure locale) { cur: {label, games, impRate}, prev: {...} }
+const monthStats = (games, y, m) => {
+  const list = games.filter((g) => {
+    const d = new Date(Number(g.ts))
+    return d.getFullYear() === y && d.getMonth() === m
+  })
+  return { label: MONTHS[m], games: list.length, impRate: list.length ? Math.round((100 * list.reduce((n, g) => n + Number(g.imp || 0), 0)) / list.length) : null }
+}
+export const trendOf = (games, now = new Date()) => {
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  return { cur: monthStats(games, y, m), prev: m === 0 ? monthStats(games, y - 1, 11) : monthStats(games, y, m - 1) }
+}
+
 export const groupIdentity = (groupJid) => {
   const db = getDb()
   const games = db
@@ -44,5 +77,7 @@ export const groupIdentity = (groupJid) => {
     hour: hour && { from: hour.key, share: Math.round((100 * hour.n) / total) },
     pack: pack && { id: pack.key, name: packName(pack.key), plain: packName(pack.key, { emoji: false }), games: pack.n },
     style: style && { nickname: style[0], players: style[1] },
+    trend: trendOf(games, new Date(Date.now())),
+    hall: prestigeHall(groupJid),
   }
 }

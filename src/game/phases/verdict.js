@@ -16,7 +16,7 @@ import { getMode } from '../modes/index.js'
 import { gameRecap } from '../recap.js'
 import { setupManche } from '../round.js'
 import { finalizeScores, gameLines } from '../scoring.js'
-import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
+import { recordGame, groupStats, withPeers, lastSeen } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
 import { momentFort } from '../highlights.js'
 import { levelUps, stars } from '../levels.js'
@@ -232,6 +232,16 @@ const totalsText = (g, totals) => {
   return list.length ? `\n\n📊 *Total des points*\n${list.map((p) => `▫️ ${tag(p.jid)} — ${count(totals.get(p.num), 'pt')}`).join('\n')}` : ''
 }
 
+// Retour après une longue absence (plus de RETURN_DAYS jours, au moins 3 parties jouées avant) : un petit mot, 2 au maximum
+export const RETURN_DAYS = 14
+export const returnNews = (players, seen, now = Date.now()) =>
+  players
+    .map((p) => ({ p, s: seen.get(p.num) }))
+    .filter((x) => x.s && x.s.games >= 3 && now - x.s.ts > RETURN_DAYS * 86400000)
+    .sort((a, b) => a.s.ts - b.s.ts)
+    .slice(0, 2)
+    .map(({ p, s }) => `👋 Content de te revoir ${tag(p.jid)} ! ${Math.floor((now - s.ts) / (7 * 86400000))} semaines sans partie : ta série de semaines repart d’ici.`)
+
 // Fin de partie : points, classement, révélation des mots, récap. winner = 'civils' | 'imposteur'
 export const conclude = async (key, winner, reason, extraMentions = [], viaGuess = false) => {
   const g = getGame(key)
@@ -245,6 +255,7 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
   try {
     const before = groupStats(key)
     const recordsBefore = groupRecords(key)
+    const seen = lastSeen(key, g.players.map((p) => p.num)) // avant l'enregistrement : qui revient après une longue absence ?
     recordGame(key, g.gameId, rows.map((r) => ({ ...r, pack: g.pack })))
     if (!g.ejected || ![...g.ejected].some((p) => isImposter(g, p))) recordPair(g.pairHash, winner) // une éjection pour silence ne dit rien sur les mots
     const challenges = completeChallenges(key, g.players) // défis de la semaine relevés (avant le calcul des titres : « Chasseur de défis »)
@@ -259,7 +270,8 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
       .map((l) => `🆙 ${tag(l.p.jid)} passe *niveau ${l.to}* — ${l.name} !${l.to === 20 ? ' Prestige possible : */prestige*' : ''}`)
     const seerNews = resolveBets(key, g, winner)
     const moment = momentFort(g, winner, viaGuess)
-    news = [...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...levels, ...styles, ...seerNews]
+    const welcome = returnNews(g.players, seen)
+    news = [...welcome, ...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...levels, ...styles, ...seerNews]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }

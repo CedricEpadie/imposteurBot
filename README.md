@@ -402,3 +402,10 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 - **Spécialité par pack** (`storage/packstats.js`) : le pack de chaque partie est enregistré (`results.pack`, migration 8 automatique ; les parties plus anciennes n'ont pas de pack et sont ignorées). `/stats` indique le meilleur pack (≥ 3 parties, ≥ 50 % de victoires) et le point faible (≥ 15 points en dessous).
 - **`/groupe`** (`storage/groupinfo.js`, `render/groupe.js`) : parties jouées, taux de victoire de l'imposteur, jour et heure favoris (heure du serveur, variable `TZ`), pack favori, style dominant. Ne mentionne personne ; le panthéon des records reste dans `/records`.
 - **`/top` et `/saison`** n'étiquettent plus personne (noms écrits en clair, même en texte de repli). Seul le champion de la saison précédente est cité dans `/saison`.
+
+## v2.2 — classements par camp, duel par pack, hall des prestiges, tendance, retour
+
+- **`/top imposteur` / `/top civils`** (`storage/scores.js` `roleRanking`) : taux de victoire dans le camp, depuis le début, minimum 3 parties en imposteur et 5 en civil. Même podium que les autres classements (`rankingSvg` accepte `big`, `unit`, `line2`, `line3`). Aucune mention.
+- **`/versus`** : `packDuel` trouve le pack (≥ 3 parties chacun) où les deux joueurs sont le plus éloignés ; ligne dans le texte et encart sur la carte.
+- **`/groupe`** : tendance (mois en cours contre mois précédent : parties, taux de victoire de l'imposteur) et hall des prestiges (les 5 plus hauts, avec la date, enregistrée dans `prestige:<numéro>`).
+- **Bonus de retour** (`game/phases/verdict.js` `returnNews`) : en fin de partie, un joueur absent depuis plus de 14 jours (et ayant déjà 3 parties) reçoit un mot de bienvenue (2 au maximum par partie).

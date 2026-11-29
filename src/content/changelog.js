@@ -2,6 +2,15 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.2.0',
+    items: [
+      '🥷 /top imposteur et /top civils : les meilleurs imposteurs et les meilleurs détectives du groupe.',
+      '⚔️ /versus montre aussi le pack où l’écart entre les deux joueurs est le plus grand.',
+      '🪪 /groupe affiche la tendance du mois et le hall des prestiges.',
+      '👋 Un petit mot de bienvenue quand quelqu’un revient après plus de deux semaines.',
+    ],
+  },
+  {
     version: '2.1.0',
     items: [
       '⭐ Prestige : au niveau 20, /prestige te ramène au niveau 1 avec une étoile à côté de ton nom.',

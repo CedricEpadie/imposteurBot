@@ -25,7 +25,7 @@ export default {
     if (!rest.some((w) => YES.includes(w.toLowerCase()))) {
       return say(chat, `⭐ ${tag(me.jid)}, tu es niveau ${lv.level}. Passer *Prestige ${next}* te ramène au niveau 1, avec ${stars(next)} à côté de ton nom pour toujours. Tes victoires, tes records et tes titres restent intacts.\nPour confirmer : *${P}prestige oui*`, [me.jid])
     }
-    setSetting(chat, `prestige:${n}`, JSON.stringify({ n: next, base: totalXp(s) }))
+    setSetting(chat, `prestige:${n}`, JSON.stringify({ n: next, base: totalXp(s), ts: Date.now() }))
     return say(chat, `🌟 ${tag(me.jid)} passe *Prestige ${next}* ! ${stars(next)} Retour au niveau 1… mais tout le monde sait désormais qui est la légende du groupe.`, [me.jid])
   },
 }

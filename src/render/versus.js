@@ -85,8 +85,17 @@ export const versusSvg = (a, b, h2h, { period = 'global', label = '' } = {}) => 
   body += t(W / 2, y + 66, h2h.sameTeam ? `${h2h.sameTeamWins} ${h2h.sameTeamWins > 1 ? 'victoires' : 'victoire'} sur ${h2h.sameTeam} ${h2h.sameTeam > 1 ? 'parties' : 'partie'} côte à côte` : 'jamais dans la même équipe', { size: 26, weight: 'bold', anchor: 'middle', maxW: W - 120, minSize: 16 })
   y += 108
 
+  // Pack où l'écart est le plus grand
+  if (h2h.pack) {
+    body += rect(36, y, W - 72, 84, { r: 18, fill: C.panel })
+    body += t(W / 2, y + 30, `PACK ${clip(h2h.pack.name, 18).toUpperCase()}`, { size: 18, weight: 'bold', fill: C.muted, anchor: 'middle', maxW: W - 120 })
+    body += t(64, y + 68, `${h2h.pack.aRate} %`, { size: 34, weight: 'bold', fill: C.blue }) + t(W - 64, y + 68, `${h2h.pack.bRate} %`, { size: 34, weight: 'bold', fill: C.red, anchor: 'end' })
+    body += t(W / 2, y + 66, 'de victoires sur ce pack', { size: 20, fill: C.muted, anchor: 'middle' })
+    y += 108
+  }
+
   // Verdict
-  const verdict = cmp.aWins === cmp.bWins ? 'Égalité parfaite !' : `Avantage : ${nameOf(cmp.aWins > cmp.bWins ? a : b)} (${Math.max(cmp.aWins, cmp.bWins)} lignes sur ${cmp.rows.length})`
+  const verdict = cmp.aWins === cmp.bWins ? 'Égalité parfaite !' : `Avantage : ${nameOf(cmp.aWins > cmp.bWins ? a : b)} (${Math.max(cmp.aWins, cmp.bWins)} ${Math.max(cmp.aWins, cmp.bWins) > 1 ? 'lignes' : 'ligne'} sur ${cmp.rows.length})`
   body += rect(36, y, W - 72, 64, { r: 32, fill: C.gold }) + t(W / 2, y + 42, verdict, { size: 28, weight: 'bold', fill: C.bg, anchor: 'middle', maxW: W - 120, minSize: 16 })
   y += 80
   return canvas(y + 10, C.gold, body)

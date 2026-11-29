@@ -31,3 +31,18 @@ export const specialty = (rec) => {
   return { best, worst }
 }
 export const specText = (r, label) => `${label} ${packName(r.pack)} : ${Math.round(r.rate * 100)} % (${r.wins}/${r.games})`
+
+// Pack où l'écart de réussite entre deux joueurs est le plus grand (au moins MIN_PACK_GAMES parties chacun) : { pack, aRate, bRate } ou null
+export const packDuel = (groupJid, a, b) => {
+  const rb = new Map(packRecord(groupJid, b).map((r) => [r.pack, r]))
+  let best = null
+  for (const ra of packRecord(groupJid, a)) {
+    const o = rb.get(ra.pack)
+    if (!o || ra.games < MIN_PACK_GAMES || o.games < MIN_PACK_GAMES) continue
+    const aRate = Math.round((100 * ra.wins) / ra.games)
+    const bRate = Math.round((100 * o.wins) / o.games)
+    const gap = Math.abs(aRate - bRate)
+    if (gap > 0 && (!best || gap > best.gap || (gap === best.gap && ra.games + o.games > best.n))) best = { pack: ra.pack, aRate, bRate, gap, n: ra.games + o.games }
+  }
+  return best
+}
