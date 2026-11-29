@@ -59,6 +59,46 @@ export const weekWindow = (key = weekKey()) => {
   return { since, until }
 }
 
+// ── Saisons (SEASON_WEEKS semaines de suite, à partir du lundi SEASON_ANCHOR ; la saison 1 commence ce jour-là) ─────
+const weekIndex = (d) => {
+  const [y, m, day] = parseKey(weekKey(d))
+  const [ay, am, ad] = parseKey(config.seasons.anchor)
+  return Math.round((Date.UTC(y, m - 1, day) - Date.UTC(ay, am - 1, ad)) / (7 * DAY))
+}
+// Numéro de saison d'une date (≤ 0 : avant la saison 1)
+export const seasonOf = (d = new Date(Date.now())) => Math.floor(weekIndex(d) / config.seasons.weeks) + 1
+export const seasonWindow = (n) => {
+  const [ay, am, ad] = parseKey(config.seasons.anchor)
+  const w = config.seasons.weeks
+  return { since: new Date(ay, am - 1, ad + (n - 1) * w * 7).getTime(), until: new Date(ay, am - 1, ad + n * w * 7).getTime() }
+}
+// « du 9 novembre au 6 décembre »
+export const seasonLabel = (n) => {
+  const { since, until } = seasonWindow(n)
+  const a = new Date(since)
+  const b = new Date(until - 1)
+  return a.getMonth() === b.getMonth() ? `du ${a.getDate()} au ${b.getDate()} ${MONTHS[b.getMonth()]}` : `du ${a.getDate()} ${MONTHS[a.getMonth()]} au ${b.getDate()} ${MONTHS[b.getMonth()]}`
+}
+// Avancement de la saison en cours : { n, week (1…weeks), weeks, daysLeft, last (dernière semaine ?) }
+export const seasonProgress = (d = new Date(Date.now())) => {
+  const n = seasonOf(d)
+  const week = (((weekIndex(d) % config.seasons.weeks) + config.seasons.weeks) % config.seasons.weeks) + 1
+  const daysLeft = Math.max(1, Math.ceil((seasonWindow(n).until - d.getTime()) / DAY))
+  return { n, week, weeks: config.seasons.weeks, daysLeft, last: week === config.seasons.weeks }
+}
+export const seasonRanking = (groupJid, n, limit = 10) => rankingOf(groupJid, seasonWindow(n), limit)
+export const groupsInWindow = (win) => getDb().prepare('SELECT DISTINCT group_jid AS g FROM results WHERE ts >= ? AND ts < ?').all(win.since, win.until).map((r) => r.g)
+
+// Champion de saison (réglage « saison_champ:<n> » = JSON { num, jid, points }) ; « saison_closed » = dernière saison clôturée
+export const recordSeasonChampion = (groupJid, n, champ) => setSetting(groupJid, `saison_champ:${n}`, JSON.stringify(champ))
+export const seasonChampion = (groupJid, n) => {
+  try {
+    return JSON.parse(getSetting(groupJid, `saison_champ:${n}`) || 'null')
+  } catch {
+    return null
+  }
+}
+
 // Groupes qui ont joué pendant la semaine `key`
 export const groupsWithGames = (key) => {
   const [a, b] = weekBounds(key)
@@ -163,12 +203,21 @@ export const groupStats = (groupJid, { since = 0, until = FOREVER } = {}, now = 
   }
   const champs = new Map()
   for (const r of getDb().prepare("SELECT value FROM settings WHERE group_jid = ? AND key LIKE 'season_champ:%'").all(groupJid)) champs.set(r.value, (champs.get(r.value) || 0) + 1)
+  const crowns = new Map()
+  for (const r of getDb().prepare("SELECT value FROM settings WHERE group_jid = ? AND key LIKE 'saison_champ:%'").all(groupJid)) {
+    try {
+      const num = JSON.parse(r.value)?.num
+      if (num) crowns.set(num, (crowns.get(num) || 0) + 1)
+    } catch {
+      /* champion illisible : ignoré */
+    }
+  }
   const defis = new Map()
   for (const r of getDb().prepare("SELECT key FROM settings WHERE group_jid = ? AND key LIKE 'defi:%'").all(groupJid)) {
     const n = r.key.split(':').at(-1)
     defis.set(n, (defis.get(n) || 0) + 1)
   }
-  const all = new Map([...by].map(([num, h]) => [num, { num, ...aggregate(h, now), champSeasons: champs.get(num) || 0, defisDone: defis.get(num) || 0 }]))
+  const all = new Map([...by].map(([num, h]) => [num, { num, ...aggregate(h, now), champSeasons: champs.get(num) || 0, seasonTitles: crowns.get(num) || 0, defisDone: defis.get(num) || 0 }]))
   const ranked = [...all.values()].sort(byRank)
   ranked.forEach((s, i) => {
     s.rank = i + 1
@@ -208,13 +257,13 @@ export const playerStats = (groupJid, num, { period = 'global', week = weekKey()
 export const resetScores = (groupJid = null) => {
   const db = getDb()
   if (groupJid) {
-    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%')").run(groupJid)
+    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%')").run(groupJid)
     db.prepare('DELETE FROM accusations WHERE group_jid = ?').run(groupJid)
     db.prepare('DELETE FROM bets WHERE group_jid = ?').run(groupJid)
     db.prepare("DELETE FROM settings WHERE group_jid = ? AND key LIKE 'style:%'").run(groupJid)
     return Number(db.prepare('DELETE FROM results WHERE group_jid = ?').run(groupJid).changes)
   }
-  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'defi:%'")
+  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%'")
   db.exec('DELETE FROM accusations')
   db.exec('DELETE FROM bets')
   db.exec("DELETE FROM settings WHERE key LIKE 'style:%'")

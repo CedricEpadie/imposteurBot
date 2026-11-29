@@ -19,11 +19,22 @@ const { startSeasons } = await import('./src/game/seasons.js')
 const { startUpdates } = await import('./src/game/updates.js')
 const { closeDb } = await import('./src/storage/db.js')
 const { startConnection } = await import('./src/whatsapp/connection.js')
+const { watchConnection, prepareShutdown } = await import('./src/game/resume.js')
 
 // Arrêt propre (docker stop, pm2 stop) : les parties sont déjà sauvegardées à chaque phase ; on ferme la base proprement
 for (const sig of ['SIGTERM', 'SIGINT']) {
-  process.on(sig, () => {
+  let stopping = false
+  process.on(sig, async () => {
+    if (stopping) return
+    stopping = true
     console.log(`${sig} reçu : arrêt du bot`)
+    // Parties en cours : on les gèle (temps restant enregistré) et on prévient les groupes avant de couper
+    try {
+      const n = await prepareShutdown()
+      if (n) console.log(`⏸️ ${n} partie(s) gelée(s) pour la mise à jour : elles reprendront au redémarrage`)
+    } catch (e) {
+      console.error('[imposteur] préparation de l’arrêt :', e.message)
+    }
     try {
       closeDb()
     } catch {}
@@ -42,10 +53,14 @@ try {
   process.exit(1)
 }
 loadPacks()
+try {
+  ;(await import('./src/core/maintenance.js')).clearLock() // le redémarrage met fin à la maintenance annoncée par le déploiement
+} catch {}
 startBackups()
 startHeartbeat()
 startSeasons()
 startUpdates()
+watchConnection()
 console.log(`📦 ${getPacks().length} pack(s) de mots : ${getPacks().map((p) => p.id).join(', ')}`)
 
 // Vérifie au démarrage que les cartes de rôle peuvent être générées

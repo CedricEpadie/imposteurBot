@@ -1,11 +1,22 @@
 // Parties en cours (en mémoire, sauvegardées dans la base pour la reprise : voir persistence.js).
 // Une partie par groupe.
+import { setGamesCounter, touchHeartbeat } from '../core/heartbeat.js'
+
 const games = new Map() // clé = jid du groupe
+setGamesCounter(() => games.size)
 
 export const getGame = (key) => games.get(key)
 export const allGames = () => games.values()
-export const removeGame = (key) => games.delete(key)
-export const putGame = (g) => games.set(g.key, g)
+export const removeGame = (key) => {
+  const r = games.delete(key)
+  touchHeartbeat()
+  return r
+}
+export const putGame = (g) => {
+  games.set(g.key, g)
+  touchHeartbeat()
+  return g
+}
 
 // Vrai tant que `g` est la partie courante de son groupe (fausse si annulée ou remplacée entre-temps)
 export const isActive = (g) => games.get(g.key) === g
@@ -31,5 +42,6 @@ export const createGame = ({ key, mode, starter }) => {
     deadline: 0,
   }
   games.set(key, g)
+  touchHeartbeat()
   return g
 }

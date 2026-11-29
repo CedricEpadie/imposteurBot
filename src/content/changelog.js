@@ -2,6 +2,15 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.0.0',
+    items: [
+      '🏁 Saisons de 4 semaines : /saison, un champion de saison et un classement qui repart de zéro (tes stats restent).',
+      '🆙 Niveaux et XP : chaque partie te fait progresser, même sans gagner. Ton niveau est sur /stats.',
+      '⏸️ Mises à jour et coupures sans douleur : la partie reprend avec le temps restant de chacun.',
+      '📊 Le lundi : un seul résumé illustré (MVP, voyant, rivalité, record battu).',
+    ],
+  },
+  {
     version: '1.15.0',
     items: [
       '⭐ Moment fort : en fin de partie, le bot relève le fait marquant (unanimité à tort, imposteur invisible, vote à une voix, victoire volée sur le mot).',

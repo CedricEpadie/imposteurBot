@@ -4,6 +4,7 @@ import { canvas, heading, section, t, rect, pill, bar, fit, clip, plain, emWidth
 import { cleanName } from '../game/players.js'
 import { count } from '../game/wording.js'
 import { titlesOf, nextChallenge, styleOf } from '../game/titles.js'
+import { levelOf } from '../game/levels.js'
 
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0)
 export const ordinal = (n) => (n === 1 ? '1er' : `${n}e`)
@@ -37,6 +38,9 @@ export const profileSvg = (s, displayName, { career = s, period = 'global', labe
     t(64, y + 76, `« ${style.nickname} »`, { size: 26, weight: 'bold', fill: C.gold, maxW: 520 }) +
     t(64, y + 106, style.why, { size: 20, fill: C.muted, maxW: W - 128 })
   if (s.rank) body += pill(W - 36 - 236, y + 20, 212, 52, `${ordinal(s.rank)} sur ${s.players}`, { fill: s.rank === 1 ? C.gold : C.line, color: s.rank === 1 ? C.bg : C.text, size: 26 })
+  // Niveau et progression (XP) : pastille + fine barre sous le rang
+  const lv = levelOf(career)
+  body += pill(W - 36 - 236, y + 78, 212, 30, `Niv. ${lv.level} · ${lv.name}`, { fill: C.panel, color: C.gold, size: 19 }) + bar(W - 36 - 236, y + 114, 212, 6, lv.pct, { fill: C.gold, back: C.bg })
   y += 148
 
   // Chiffres clés

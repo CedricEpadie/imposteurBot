@@ -12,7 +12,7 @@ const lynxText = (r) => {
   const l = lynxTier(r.best)
   return `${l ? ` • 👁️ Œil de lynx ${l.icon}` : ''}${r.streak >= 2 ? ` • 🔥 ${r.streak} d’affilée` : ''}`
 }
-export const seerLines = (rows) => rows.map((r, i) => `${MEDALS[i] || '▫️'} ${tag(r.jid)} — ${count(r.hits, 'bonne devinette')} sur ${count(r.bets, 'pari')} (${Math.round(r.rate * 100)} %)${lynxText(r)}`)
+export const seerLines = (rows) => rows.map((r, i) => `${MEDALS[i] || '▫️'} ${tag(r.jid)} — ${count(r.hits, 'bonne devinette', 'bonnes devinettes')} sur ${count(r.bets, 'pari')} (${Math.round(r.rate * 100)} %)${lynxText(r)}`)
 
 export default {
   name: 'voyants',

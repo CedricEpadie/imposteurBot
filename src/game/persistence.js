@@ -16,6 +16,8 @@ export const serializeGame = (g) => {
     startedAt: g.startedAt,
     deadline: g.deadline,
     phaseTotal: g.phaseTotal || 0,
+    left: g.pausedLeft ?? null, // secondes restantes de la phase, quand la partie est gelée (arrêt propre, déconnexion)
+    pauseReason: g.pauseReason || null,
     starter: n(g.starter),
     players: g.players.map((p) => ({ num: p.num, jid: p.jid, dm: p.dm, ids: [...p.ids], name: p.name })),
     category: g.category,
@@ -70,6 +72,8 @@ export const deserializeGame = (s) => {
     guesser: s.guesser ? ref(s.guesser) : null,
     timer: null,
     ticks: [],
+    pausedLeft: s.left ?? null,
+    pauseReason: s.pauseReason || null,
   }
   g.stats = s.stats || {}
   g.bets = new Map((s.bets || []).map(([num, jid, target]) => [num, { jid, target }]))

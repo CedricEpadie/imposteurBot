@@ -2,16 +2,20 @@
 // et le podium de la semaine écoulée dans chaque groupe qui a joué, avec quelques récompenses, et retient le MVP (titre « MVP de la semaine »).
 import { config } from '../config.js'
 import { tag } from '../core/utils.js'
+import { cleanName } from './players.js'
 import { isConnected } from '../core/heartbeat.js'
 import { getSetting, setSetting } from '../storage/settings.js'
-import { groupsWithGames, weekRanking, weekKey, previousWeekKey, weekLabel, weekWindow, groupStats, recordChampion, challengeDone } from '../storage/scores.js'
+import { groupsWithGames, weekRanking, weekKey, previousWeekKey, weekLabel, weekWindow, groupStats, recordChampion, challengeDone, seasonProgress } from '../storage/scores.js'
 import { sayVisual } from '../render/svg.js'
 import { say } from '../whatsapp/messenger.js'
-import { rankingSvg } from '../render/ranking.js'
+import { weeklySvg } from '../render/weekly.js'
+import { periodRivalry } from '../storage/relations.js'
+import { groupRecords, brokenRecords } from '../storage/records.js'
 import { activeTheme, greeting } from '../render/seasonal.js'
 import { seerRanking } from '../storage/bets.js'
 import { weekChallenges } from './challenges.js'
 import { count } from './wording.js'
+import { announceSeasonEnd } from './saisons.js'
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
@@ -52,20 +56,35 @@ export const announceSeasons = async (now = new Date(Date.now())) => {
     awards.winners = won.map((a) => jidOf.get(a.player.num))
     const seer = seerRanking(group, weekWindow(key), 1)[0]
     if (seer && seer.hits >= 1) {
-      awards.push(`🔮 Voyant de la semaine : ${tag(seer.jid)} (${count(seer.hits, 'bonne devinette')})`)
+      awards.push(`🔮 Voyant de la semaine : ${tag(seer.jid)} (${count(seer.hits, 'bonne devinette', 'bonnes devinettes')})`)
       awards.winners.push(seer.jid)
     }
     const defis = [...stats.values()].reduce((n, s) => n + weekChallenges(group, key).filter((c) => (c.of(s) || 0) >= c.goal).length, 0)
+
+    // Rivalité de la semaine et record battu (affichés sur la carte et dans la légende)
+    const win = weekWindow(key)
+    const rv = periodRivalry(group, win)
+    const who = (n) => stats.get(n)
+    const rivalry = rv && who(rv.a) && who(rv.b) ? { ...rv, aName: cleanName(who(rv.a).name) || `+${rv.a}`, bName: cleanName(who(rv.b).name) || `+${rv.b}`, aJid: who(rv.a).jid, bJid: who(rv.b).jid } : null
+    const broken = brokenRecords(groupRecords(group, { until: win.since }), groupRecords(group, { until: win.until }))[0]
+    const record = broken ? { title: broken.title, text: broken.text, holder: cleanName(broken.holders[0]?.name) || `+${broken.holders[0]?.num}`, jid: broken.holders[0]?.jid } : null
+    const sp = seasonProgress(new Date(win.since))
+    const voyant = seer && seer.hits >= 1 ? { ...seer, name: who(seer.num)?.name } : null
+    const cardAwards = won.map((a) => ({ name: a.name, player: a.player.name || `+${a.player.num}`, unit: a.unit(a.value) }))
+
     const theme = activeTheme(now)
     const hello = theme ? `${greeting(theme)}\n\n` : ''
     await sayVisual(group, {
-      svg: () => rankingSvg(rows, { title: 'MVP DE LA SEMAINE', subtitle: `Semaine ${label}`, mvp: true }),
+      svg: () => weeklySvg({ label, rows, voyant, rivalry, record, awards: cardAwards, season: sp.n >= 1 ? sp : null }),
       caption:
         `${hello}🏆 *Fin de la semaine (${label}) !*\n\n👑 *MVP de la semaine* : ${tag(mvp.jid)} — ${count(mvp.points, 'point')}, ${count(mvp.wins, 'victoire')} !\n\n${podium.join('\n')}` +
         (awards.length ? `\n\n${awards.join('\n')}` : '') +
+        (rivalry ? `\n\n⚔️ Rivalité de la semaine : ${tag(rivalry.aJid)} et ${tag(rivalry.bJid)} (${rivalry.aToB} contre ${rivalry.bToA} votes)` : '') +
+        (record ? `\n📈 Record battu : ${record.title} — ${record.text}${record.jid ? ` (${tag(record.jid)})` : ''}` : '') +
         (defis ? `\n\n🎯 ${count(defis, 'défi relevé', 'défis relevés')} cette semaine.` : '') +
+        (sp.n >= 1 ? `\n\n🏁 Saison ${sp.n} : semaine ${sp.week}/${sp.weeks}${sp.last ? ' (la dernière !)' : ''} — ${config.prefix}saison` : '') +
         `\n\n🆕 Nouvelle semaine : les compteurs repartent à zéro (tes statistiques et tes titres restent). ${config.prefix}top : classement de la semaine • ${config.prefix}top global : depuis le début`,
-      mentions: [...new Set([...rows.slice(0, 3).map((r) => r.jid), ...awards.winners])],
+      mentions: [...new Set([...rows.slice(0, 3).map((r) => r.jid), ...awards.winners, ...(rivalry ? [rivalry.aJid, rivalry.bJid] : []), ...(record?.jid ? [record.jid] : [])])],
     })
     setSetting(group, 'season_announced', key)
     sent++
@@ -103,6 +122,7 @@ export const remindWeek = async (now = new Date(Date.now())) => {
     const text =
       `${theme ? `${greeting(theme)}\n\n` : ''}⏰ *Dernières heures de la semaine !* Il reste environ ${hoursLeft} h avant la remise à zéro (${weekLabel(key)}).\n\n` +
       `👑 *MVP provisoire* : ${tag(mvp.jid)} — ${count(mvp.points, 'point')}${gap === null ? '' : gap === 0 ? ` (à égalité avec ${tag(rows[1].jid)} !)` : ` (${count(gap, 'point')} d’avance sur ${tag(rows[1].jid)})`}` +
+      (seasonProgress(now).last && seasonProgress(now).n >= 1 ? `\n🏁 *Dernière semaine de la saison ${seasonProgress(now).n}* : le champion de saison est couronné lundi !` : '') +
       (rows[1] && gap !== null && gap <= 6 ? `\n🔥 ${tag(rows[1].jid)} peut encore tout renverser : une partie suffit !` : '') +
       (nearLines.length ? `\n\n🎯 *Défis presque réussis*\n${nearLines.join('\n')}` : '') +
       `\n\n🎮 Une dernière partie ? *${config.prefix}imposteur* • ${config.prefix}top : le classement • ${config.prefix}defis : les défis`
@@ -117,7 +137,9 @@ export const remindWeek = async (now = new Date(Date.now())) => {
 export const startSeasons = () => {
   const run = () => {
     if (!isConnected()) return
-    announceSeasons().catch((e) => console.error('[imposteur] annonce de la semaine :', e.message))
+    announceSeasons()
+      .then(() => announceSeasonEnd())
+      .catch((e) => console.error('[imposteur] annonce de la semaine :', e.message))
     remindWeek().catch((e) => console.error('[imposteur] rappel du dimanche :', e.message))
   }
   const first = setTimeout(run, 60_000)

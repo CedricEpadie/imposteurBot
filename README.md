@@ -1,6 +1,6 @@
 # 🕵️ Bot WhatsApp — L'Imposteur
 
-![deploy](https://github.com/TON-COMPTE/imposteurBot/actions/workflows/deploy.yml/badge.svg)
+![deploy](https://github.com/CedricEpadie/imposteurBot/actions/workflows/deploy.yml/badge.svg)
 
 Bot autonome (Baileys), prévu pour tourner dans **Docker** (recommandé) ou directement avec Node + pm2. Préfixe par défaut : `/`.
 Mise en production complète (Docker, migration, CI/CD GitHub, alertes) : **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**.
@@ -165,6 +165,7 @@ Réservées au compte du bot et aux numéros listés dans `ADMIN_NUMBERS` (`.env
 | `/stats [@joueur]` · `/stats global` | statistiques de la semaine · depuis le début |
 | `/defis` | les trois défis de la semaine et ta progression |
 | `/records` | le panthéon du groupe (records à vie) |
+| `/saison` | classement de la saison en cours (4 semaines) |
 | `/pari @joueur` · `/pari civils` · `/pari imposteur` | spectateur (qui ne joue pas) : parie sur l'imposteur, et/ou sur le camp gagnant, jusqu'au vote ; `/voyants` (`global`) : classement de ceux qui devinent le plus souvent |
 | `/versus @joueur` · `/versus @a @b` | carte de duel (toi contre lui, ou deux joueurs) ; ajoute `semaine` pour les stats de la semaine |
 | `/revanche` | relance une partie avec les mêmes joueurs (réservé à ceux de la dernière partie) |
@@ -381,3 +382,16 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
   `/voyants` affiche le titre et la série en cours (🔥 à partir de 2).
 - **`/versus` : choc des styles** (`game/stylematch.js`) : une ligne drôle avec les deux surnoms et leurs chiffres (les mêmes que `/stats`) ; absente si l'un des deux est encore Novice.
 - **Rappel en privé** : à 20 s de la fin de son tour d'indice, le joueur reçoit un message privé discret (en plus du rappel du groupe). Un seul rappel par tour.
+
+
+## V2.0 — saisons, niveaux, reprises, résumé du lundi, déploiement verrouillé
+
+- **Saisons** (`game/saisons.js`, `storage/scores.js`) : `SEASON_WEEKS` semaines (4 par défaut) à partir du lundi `SEASON_ANCHOR` (2026-11-09 : la saison 1). `/saison` affiche le classement de la saison (une image) et le champion en titre.
+  Un classement de saison repart de zéro à chaque saison ; les statistiques, niveaux, titres et classements « depuis le début » ne bougent jamais. À la fin d'une saison (vérifiée toutes les 30 min), une annonce de clôture couronne le champion (réglage `saison_champ:<n>`, compté dans `seasonTitles` du profil) ; une seule fois par groupe (`saison_closed`).
+  Le rappel du dimanche signale la dernière semaine de la saison.
+- **Niveaux et XP** (`game/levels.js`) : XP = 10 par partie + 3 par point + 5 par victoire (calculé depuis l'historique, rien de plus à stocker, propre à chaque groupe). Niveau L = 25·L·(L−1) XP (niveau 2 à 50 XP, 5 à 500, 10 à 2 250). Rangs : Recrue, Enquêteur (5), Inspecteur (10), Commissaire (15), Légende (20).
+  `/stats` affiche le niveau (pastille + barre de progression sur la carte) ; la fin de partie annonce « 🆙 @x passe niveau N » (3 annonces au plus).
+- **Reprise intelligente** (`game/resume.js`) : à l'arrêt propre (`docker stop`, déploiement), le bot gèle les parties (temps restant de chaque phase enregistré), prévient les groupes (« 🔧 Mise à jour du bot… personne ne perd son temps ») ; au redémarrage il annonce « Je reviens de maintenance — on reprend au tour 2 » et chacun retrouve **exactement** son temps. Après un plantage : estimation de l'heure d'arrêt avec le dernier battement de cœur (≤ 30 s d'écart) au lieu de compter tout le temps d'arrêt.
+- **Pause à la déconnexion** : si WhatsApp est coupé plus de `PAUSE_AFTER_S` (10) secondes, toutes les minuteries se figent (personne n'est éjecté ni sauté à cause d'une panne) et reprennent à la reconnexion avec le temps restant (« 🔌 Connexion rétablie »). Les micro-coupures ne changent rien.
+- **Résumé du lundi** (`render/weekly.js`) : une seule carte pour la semaine écoulée (MVP, 2e et 3e, voyant, rivalité, record battu, récompenses, avancement de la saison) à la place de plusieurs messages. Rivalité : le duo qui s'est le plus accusé ; record battu : relevé du panthéon avant/après la semaine.
+- **Verrouillage du déploiement** : le workflow construit d'abord la nouvelle image, puis exécute `scripts/wait-idle.mjs` **dans le bot en marche** : le script pose un verrou (`<DATA_DIR>/.maintenance`, rafraîchi toutes les 5 s, expire seul au bout de 3 min) — le bot refuse alors d'ouvrir ou de relancer une partie (« mise à jour imminente ») — et attend que `games` tombe à 0 dans le battement de cœur (15 min au plus). Puis `docker compose up -d` : arrêt propre, reprise des parties restantes. Sans effet (mise à jour immédiate) si le bot ne tourne pas ou s'il s'agit d'une ancienne version. `command_timeout: 30m` dans le workflow. Le verrou est effacé au démarrage du bot.

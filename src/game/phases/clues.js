@@ -20,7 +20,8 @@ import { host, sometimes } from '../voice.js'
 const { clueRounds, clueSeconds } = config.game
 const FAST_MS = 10_000
 
-export const askTurn = async (key) => {
+// resumed : reprise après une pause ou une mise à jour — pas de long préambule, et le joueur retrouve son temps restant (`left`, en s)
+export const askTurn = async (key, { left = null, resumed = false } = {}) => {
   const g = getGame(key)
   if (!g) return
   const t = g.turns[g.turnIdx]
@@ -33,7 +34,10 @@ export const askTurn = async (key) => {
   const pos = (g.turnIdx % n) + 1
 
   let head = ''
-  if (g.turnIdx === 0) {
+  const seconds = left ?? clueSeconds
+  if (resumed) {
+    head = ''
+  } else if (g.turnIdx === 0) {
     head =
       header('clues', g) +
       `Chacun donne *un seul mot* (pas de phrase) en rapport avec son mot secret, sans le dire ni répéter l’indice d’un autre.\n` +
@@ -46,7 +50,7 @@ export const askTurn = async (key) => {
   const next = g.turns[g.turnIdx + 1]
   const mentions = [t.jid, ...(next ? [next.jid] : []), ...(g.turnIdx === 0 ? jidsOf(g) : [])]
 
-  phaseTimer(g, clueSeconds, () => takeClue(key, null), {
+  phaseTimer(g, seconds, () => takeClue(key, null), {
     marks: [20, 10, 5],
     tick: (m) => {
       // À 20 s : un message privé discret, pour celui qui a quitté le groupe des yeux
@@ -56,7 +60,7 @@ export const askTurn = async (key) => {
   })
   return say(
     key,
-    `${head}🗣️ *Tour ${round}/${clueRounds} • joueur ${pos}/${n}*\nC’est à ${tag(t.jid)} ! Donne ton indice en *un seul mot* (${clueSeconds} s).` +
+    `${head}${resumed ? '▶️ *Reprise* — ' : ''}🗣️ *Tour ${round}/${clueRounds} • joueur ${pos}/${n}*\nC’est à ${tag(t.jid)} ! Donne ton indice en *un seul mot* (${seconds} s${resumed ? ' restantes' : ''}).` +
       (next ? `\n➡️ Ensuite : ${tag(next.jid)}` : ''),
     mentions
   )

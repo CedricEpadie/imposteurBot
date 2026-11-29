@@ -56,3 +56,23 @@ export const duelVotes = (groupJid, a, b, exceptGame = null) => ({
   aToB: accusationCount(groupJid, a, b, exceptGame),
   bToA: accusationCount(groupJid, b, a, exceptGame),
 })
+
+// Rivalité de la période : le duo qui s'est le plus accusé (au moins 1 vote dans chaque sens, sinon au moins 3 votes à sens unique).
+// Retourne { a, b, aToB, bToA } (numéros) ou null.
+export const periodRivalry = (groupJid, { since = 0, until = 8.64e15 } = {}) => {
+  const rows = getDb()
+    .prepare('SELECT voter, target, COUNT(*) AS n FROM accusations WHERE group_jid = ? AND ts >= ? AND ts < ? GROUP BY voter, target')
+    .all(groupJid, since, until)
+  const dir = new Map(rows.map((r) => [`${r.voter}>${r.target}`, Number(r.n)]))
+  let best = null
+  for (const r of rows) {
+    const aToB = dir.get(`${r.voter}>${r.target}`)
+    const bToA = dir.get(`${r.target}>${r.voter}`) || 0
+    if (r.voter > r.target && bToA) continue // paire mutuelle déjà vue dans l'autre sens
+    const mutual = Math.min(aToB, bToA)
+    const score = mutual * 100 + aToB + bToA
+    if (!mutual && aToB < 3) continue
+    if (!best || score > best.score) best = { a: r.voter, b: r.target, aToB, bToA, score }
+  }
+  return best && { a: best.a, b: best.b, aToB: best.aToB, bToA: best.bToA }
+}

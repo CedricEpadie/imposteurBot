@@ -63,13 +63,13 @@ Copie régulièrement l'archive hors du serveur (autre machine, stockage externe
    cd ~/imposteurBot
    git init && git add . && git status     # vérifie : ni .env, ni auth/, ni data/
    git commit -m "Bot L'Imposteur" && git branch -M master
-   git remote add origin git@github.com:TON-COMPTE/imposteurBot.git && git push -u origin master
+   git remote add origin git@github.com:CedricEpadie/imposteurBot.git && git push -u origin master
    ```
    (Clé SSH refusée : `ssh-keygen -t ed25519`, puis colle `~/.ssh/id_ed25519.pub` dans GitHub → Settings → SSH and GPG keys.)
 3. Onglet **Actions** : le workflow « deploy » se lance seul → job *Tests (Node 22)* (tests, rendu réel des images, audit) puis job *Image Docker* (construction et test dans l'image). Sur une Pull Request, seuls ces deux jobs tournent.
-4. Badge : remplace `TON-COMPTE` dans la 1re ligne du README.
+4. Badge : déjà réglé sur `CedricEpadie` (1re ligne du README), à changer seulement si tu renommes le dépôt.
 5. Protéger `master` : Settings → Branches → Add rule → « Require status checks to pass » → `Tests (Node 22)` et `Image Docker`.
-6. Publier une image (facultatif) : `git tag v1.9.1 && git push --tags` → image sur `ghcr.io/TON-COMPTE/imposteurbot`
+6. Publier une image (facultatif) : `git tag v1.9.1 && git push --tags` → image sur `ghcr.io/cedricepadie/imposteurbot`
    (Settings → Actions → General → Workflow permissions : « Read and write »).
 
 ## 6. CD : déploiement automatique
@@ -82,7 +82,7 @@ cd ~/imposteurBot
 ssh-keygen -t ed25519 -f ~/.ssh/deploy_github -N ""        # clé de lecture du dépôt
 cat ~/.ssh/deploy_github.pub                               # → GitHub : dépôt → Settings → Deploy keys → Add (lecture seule)
 printf 'Host github.com\n  IdentityFile ~/.ssh/deploy_github\n' >> ~/.ssh/config
-git init && git remote add origin git@github.com:TON-COMPTE/imposteurBot.git
+git init && git remote add origin git@github.com:CedricEpadie/imposteurBot.git
 git fetch origin master && git reset --hard origin/master
 ```
 **b) Clé SSH pour GitHub Actions** (sur ton PC) :
@@ -133,3 +133,7 @@ Si tu héberges beaucoup de groupes, ajuste `mem_limit` dans `docker-compose.yml
 - Test du rendu des images : `docker compose run --rm bot node scripts/smoke.js`.
 - Le déploiement échoue sur « Permission denied (publickey) » : la clé du §6b n'est pas dans `~/.ssh/authorized_keys` du serveur, ou `SSH_KEY` est incomplet.
 - `git fetch` échoue sur le serveur : la deploy key du §6a n'est pas ajoutée au dépôt.
+
+## Déploiement sans couper les parties (V2.0)
+
+Le workflow `deploy.yml` construit l'image, puis attend (15 min au plus) que les parties en cours se terminent — pendant ce temps, le bot refuse d'en ouvrir de nouvelles — avant de redémarrer. Les parties encore en cours après ce délai sont gelées puis reprises avec le temps restant de chaque joueur. Pour déployer sans attendre : lancer `docker compose up -d --build` à la main sur le serveur.

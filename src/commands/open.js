@@ -2,6 +2,7 @@
 import { config } from '../config.js'
 import { say } from '../whatsapp/messenger.js'
 import { openLobby } from '../game/phases/index.js'
+import { maintenanceActive, MAINTENANCE_TEXT } from '../core/maintenance.js'
 import { DEFAULT_MODE, resolveMode } from '../game/modes/index.js'
 
 const P = config.prefix
@@ -18,6 +19,7 @@ export default {
           : '⚠️ Une partie est déjà en cours dans ce groupe.'
       )
     }
+    if (maintenanceActive()) return say(chat, MAINTENANCE_TEXT)
     const mode = resolveMode(word)
     return openLobby(chat, me, mode ? mode.id : DEFAULT_MODE)
   },

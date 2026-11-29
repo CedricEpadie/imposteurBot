@@ -19,6 +19,7 @@ import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
 import { momentFort } from '../highlights.js'
+import { levelUps } from '../levels.js'
 import { styleNews } from '../stylechange.js'
 import { recordBets, seerStreaks, lynxTier } from '../../storage/bets.js'
 import { groupRecords, brokenRecords } from '../../storage/records.js'
@@ -253,9 +254,12 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     const won = new Set(rows.filter((r) => r.won).map((r) => r.num))
     const bonds = relationNews(key, g.players, g.gameId, won) // rivalités et duos complices
     const styles = styleNews(key, g.players, after)
+    const levels = levelUps(g.players, before, after)
+      .slice(0, 3)
+      .map((l) => `🆙 ${tag(l.p.jid)} passe *niveau ${l.to}* — ${l.name} !`)
     const seerNews = resolveBets(key, g, winner)
     const moment = momentFort(g, winner, viaGuess)
-    news = [...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...styles, ...seerNews]
+    news = [...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...levels, ...styles, ...seerNews]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }

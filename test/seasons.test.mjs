@@ -69,7 +69,7 @@ test('MVP : annonce de la semaine écoulée une seule fois, MVP retenu, récompe
   assert.equal(await announceSeasons(), 1)
   assert.ok(b.has(/Fin de la semaine \(du 6 au 12 novembre\)/))
   assert.ok(b.has(/MVP de la semaine/))
-  assert.match(b.image(/Fin de la semaine/), /MVP DE LA SEMAINE/)
+  assert.match(b.image(/Fin de la semaine/), /RÉSUMÉ DE LA SEMAINE/)
   assert.equal(await announceSeasons(), 0)
   const s = scores.playerStats(GRP, '237600000001')
   assert.equal(s.champSeasons, 1)

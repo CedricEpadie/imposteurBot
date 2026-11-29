@@ -23,8 +23,9 @@ const best = (items, valueOf, min = 1) => {
 
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 
-export const groupRecords = (groupJid) => {
-  const rows = getDb().prepare('SELECT game_id, num, jid, name, role, won, points, ts, right, stolen FROM results WHERE group_jid = ? ORDER BY id').all(groupJid)
+// `until` : relevé « tel qu'il était » à cette date (ms) — sert à trouver les records battus pendant une semaine
+export const groupRecords = (groupJid, { until = 8.64e15 } = {}) => {
+  const rows = getDb().prepare('SELECT game_id, num, jid, name, role, won, points, ts, right, stolen FROM results WHERE group_jid = ? AND ts < ? ORDER BY id').all(groupJid, until)
   if (!rows.length) return []
   const size = new Map() // partie → nombre de joueurs
   for (const r of rows) size.set(r.game_id, (size.get(r.game_id) || 0) + 1)
@@ -37,7 +38,7 @@ export const groupRecords = (groupJid) => {
     cur.name = r.name || cur.name
     weeks.set(k, cur)
   }
-  const players = [...groupStats(groupJid).values()]
+  const players = [...groupStats(groupJid, { until }).values()]
   const out = []
   const add = (id, title, found, text) => found && out.push({ id, title, value: found.value, text: text(found.value), holders: found.holders })
 

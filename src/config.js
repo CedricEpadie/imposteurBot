@@ -43,13 +43,22 @@ export const config = {
   },
 
   // Anti-spam : délai (en secondes) entre deux usages d'une même commande par un même joueur (les admins en sont dispensés)
-  cooldowns: { etat: 10, stats: 15, top: 20, defis: 15, records: 20, versus: 20, voyants: 20 },
+  cooldowns: { etat: 10, stats: 15, top: 20, defis: 15, records: 20, versus: 20, voyants: 20, saison: 20 },
 
   // Thème de fête des images : auto (Halloween, Noël, Nouvel An, Saint-Valentin, Pâques, fête de l'Unité, Ramadan, Aïd, Tabaski selon la date),
   // ou halloween / noel / nouvelan / valentin / paques / cameroun / ramadan / aid / tabaski / none pour forcer
   theme: (env.THEME || 'auto').toLowerCase(),
 
   // Rendu des images : nombre maximum de rendus simultanés (les autres attendent leur tour ; limite la mémoire)
+  // Pause automatique des parties quand la connexion WhatsApp est coupée plus de PAUSE_AFTER_S secondes
+  pause: { afterSeconds: Math.max(1, Number(env.PAUSE_AFTER_S ?? 10) || 10) },
+
+  // Saisons : SEASON_WEEKS semaines (4 par défaut), à partir du lundi SEASON_ANCHOR (la saison 1 commence ce jour-là)
+  seasons: {
+    anchor: env.SEASON_ANCHOR || '2026-11-09',
+    weeks: Math.max(1, Math.min(13, Number(env.SEASON_WEEKS ?? 4) || 4)),
+  },
+
   // Résumé des nouveautés publié une fois par groupe après chaque mise à jour (ANNOUNCE_UPDATES=0 pour désactiver)
   announceUpdates: !['0', 'false', 'non', 'no'].includes(String(env.ANNOUNCE_UPDATES ?? '1').toLowerCase()),
 

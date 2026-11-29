@@ -5,13 +5,31 @@ import path from 'node:path'
 import { config } from '../config.js'
 
 const file = () => path.join(config.data.dir, '.heartbeat')
+// Dernier battement du processus précédent (lu avant le premier battement de celui-ci) : sert à estimer l'heure d'un plantage
+const readBeat = () => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(config.data.dir, '.heartbeat'), 'utf8'))
+  } catch {
+    return null
+  }
+}
+const previous = readBeat()
+export const previousBeatTs = () => (typeof previous?.ts === 'number' ? previous.ts : null)
+
 let connected = false
+let gamesCount = () => 0
+// Nombre de parties en cours (écrit dans le battement : le déploiement attend qu'il tombe à 0)
+export const setGamesCounter = (fn) => {
+  gamesCount = fn
+}
+const listeners = new Set()
+export const onConnectionChange = (fn) => listeners.add(fn)
 let since = Date.now() // depuis quand l’état « connecté / déconnecté » dure
 
 const write = () => {
   try {
     fs.mkdirSync(config.data.dir, { recursive: true })
-    fs.writeFileSync(file(), JSON.stringify({ ts: Date.now(), connected, since }))
+    fs.writeFileSync(file(), JSON.stringify({ ts: Date.now(), connected, since, games: gamesCount() }))
   } catch {
     /* le battement est un plus : jamais bloquant */
   }
@@ -22,10 +40,14 @@ export const isConnected = () => connected
 export const downForMs = (now = Date.now()) => (connected ? 0 : now - since)
 
 export const setConnected = (value) => {
-  if (value !== connected) since = Date.now()
+  const changed = value !== connected
+  if (changed) since = Date.now()
   connected = value
   write()
+  if (changed) for (const fn of listeners) fn(value)
 }
+// Met à jour le fichier tout de suite (début / fin de partie)
+export const touchHeartbeat = () => write()
 
 // Surveillance externe (facultatif) : HEALTHCHECK_URL = adresse « push » d'Uptime Kuma, Healthchecks.io, BetterStack…
 // Le bot l'appelle toutes les minutes TANT QU'IL EST CONNECTÉ ; si les appels s'arrêtent (serveur éteint, bot planté ou

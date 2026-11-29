@@ -7,6 +7,7 @@ import { sayVisual } from '../render/svg.js'
 import { profileSvg, ordinal } from '../render/profile.js'
 import { titlesOf, styleOf, nextChallenge } from '../game/titles.js'
 import { weekChallenges, progressOf } from '../game/challenges.js'
+import { levelOf } from '../game/levels.js'
 import { config } from '../config.js'
 import { GLOBAL_WORDS } from './top.js'
 
@@ -31,8 +32,9 @@ export default {
     const pct = Math.round((100 * s.wins) / s.games)
     const titles = titlesOf(career).map((x) => x.name)
     const next = nextChallenge(career)
+    const lv = levelOf(career)
     const text =
-      `📈 *Stats de ${tag(target.jid)}* — ${global ? 'depuis le début' : `semaine ${label}`}\n« ${style.nickname} » (${style.why})\n\n🎮 Parties : ${s.games}\n🏆 Victoires : ${s.wins} (${pct} %)\n⭐ Points : ${s.points}` +
+      `📈 *Stats de ${tag(target.jid)}* — ${global ? 'depuis le début' : `semaine ${label}`}\n« ${style.nickname} » (${style.why})\n🆙 Niveau ${lv.level} — ${lv.name} • ${lv.xp} XP (encore ${lv.left} XP pour le niveau ${lv.level + 1})\n\n🎮 Parties : ${s.games}\n🏆 Victoires : ${s.wins} (${pct} %)\n⭐ Points : ${s.points}` +
       (s.rank ? `\n🏅 Classement : ${ordinal(s.rank)} sur ${s.players}` : '') +
       `\n🥷 Comme imposteur : ${count(s.asImposter, 'partie')}, ${count(s.impWins, 'victoire')}\n🕵️ Comme civil : ${count(s.civGames, 'partie')}, ${count(s.civWins, 'victoire')}` +
       `\n🔥 Série en cours : ${count(s.streak, 'victoire')} • record : ${s.bestStreak}` +

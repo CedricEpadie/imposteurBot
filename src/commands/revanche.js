@@ -6,6 +6,7 @@ import { createGame } from '../game/store.js'
 import { beginGame } from '../game/phases/index.js'
 import { jidsOf, listOf } from '../game/players.js'
 import { loadRematch, findInRematch } from '../game/rematch.js'
+import { maintenanceActive, MAINTENANCE_TEXT } from '../core/maintenance.js'
 import { getMode, DEFAULT_MODE } from '../game/modes/index.js'
 
 const P = config.prefix
@@ -19,6 +20,7 @@ export default {
     if (g) {
       return say(chat, g.phase === 'lobby' ? `⏳ Une partie attend déjà des joueurs : *${P}imposteur join* pour la rejoindre.` : '⚠️ Une partie est déjà en cours dans ce groupe.')
     }
+    if (maintenanceActive()) return say(chat, MAINTENANCE_TEXT)
     const r = loadRematch(chat)
     if (!r) return say(chat, `🔁 Pas de partie récente à rejouer ici. Lance une nouvelle partie avec *${P}imposteur*.`)
     const starter = findInRematch(r, me)
