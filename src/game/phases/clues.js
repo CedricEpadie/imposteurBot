@@ -48,7 +48,11 @@ export const askTurn = async (key) => {
 
   phaseTimer(g, clueSeconds, () => takeClue(key, null), {
     marks: [20, 10, 5],
-    tick: (m) => say(key, `⏳ ${tag(t.jid)} : plus que *${m} s* pour donner ton indice !`, [t.jid]),
+    tick: (m) => {
+      // À 20 s : un message privé discret, pour celui qui a quitté le groupe des yeux
+      if (m === 20 && t.dm) say(t.dm, `⏳ *C’est ton tour dans la partie !* Plus que 20 s pour donner ton indice : écris *un seul mot* dans le groupe.`)
+      return say(key, `⏳ ${tag(t.jid)} : plus que *${m} s* pour donner ton indice !`, [t.jid])
+    },
   })
   return say(
     key,

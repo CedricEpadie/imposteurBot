@@ -165,7 +165,7 @@ Réservées au compte du bot et aux numéros listés dans `ADMIN_NUMBERS` (`.env
 | `/stats [@joueur]` · `/stats global` | statistiques de la semaine · depuis le début |
 | `/defis` | les trois défis de la semaine et ta progression |
 | `/records` | le panthéon du groupe (records à vie) |
-| `/pari @joueur` | spectateur (qui ne joue pas) : parie sur l'imposteur jusqu'au vote ; `/voyants` (`global`) : classement de ceux qui devinent le plus souvent |
+| `/pari @joueur` · `/pari civils` · `/pari imposteur` | spectateur (qui ne joue pas) : parie sur l'imposteur, et/ou sur le camp gagnant, jusqu'au vote ; `/voyants` (`global`) : classement de ceux qui devinent le plus souvent |
 | `/versus @joueur` · `/versus @a @b` | carte de duel (toi contre lui, ou deux joueurs) ; ajoute `semaine` pour les stats de la semaine |
 | `/revanche` | relance une partie avec les mêmes joueurs (réservé à ceux de la dernière partie) |
 | `/imposteur ajouter …` / `reset` | admin : ajouter des mots / effacer les scores |
@@ -370,3 +370,14 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
   le bot passe en **cartes texte** (chaque image a déjà son repli ; les rôles privés partent en texte), prévient les admins (`ADMIN_NUMBERS`), puis refait un essai toutes les `RENDER_PROBE_MIN` (5) minutes et revient aux images quand ça va mieux, avec une alerte de retour.
 - **Nouveautés après mise à jour** (`game/updates.js`, `content/changelog.js`) : au démarrage d'une nouvelle version, chaque groupe connu reçoit **une fois** un court résumé (3 versions au plus) ; un groupe en pleine partie attend. Réglage `changelog_seen`. `ANNOUNCE_UPDATES=0` coupe la fonction.
   Pour une prochaine version : ajouter une entrée en tête de `src/content/changelog.js`.
+
+
+## Moment fort, Œil de lynx, paris sur le camp, styles en duel, rappel privé (v1.15)
+
+- **Moment fort** (`game/highlights.js`) : à la fin de la partie, une ligne `⭐ Moment fort` s'ajoute aux nouvelles (jamais plus d'une). Par ordre de priorité : un civil accusé par *tous* les autres joueurs à tort (≥ 3 votes) ;
+  des imposteurs qui n'ont reçu *aucun* vote et gagnent ; une victoire volée sur le mot (dernière chance) ; un vote décidé à *une seule voix* (≥ 4 votes). Le décompte vient du dernier dépouillement (`g.voteStats`) ; une éjection pour silence n'en est pas un.
+- **Paris sur le camp** : `/pari civils` ou `/pari imposteur` (en plus de `/pari @joueur`, les deux sont indépendants et modifiables jusqu'au vote). Migration 7 : colonne `kind` de la table `bets` (`imposteur` | `camp`). Les deux types comptent dans `/voyants`.
+- **Œil de lynx** (`storage/bets.js`) : série de bonnes devinettes d'affilée (tous paris confondus, tout l'historique du groupe). Titre à 3 🥉, 5 🥈 et 10 🥇 (la meilleure série compte). Annoncé en fin de partie au moment où le palier est franchi ;
+  `/voyants` affiche le titre et la série en cours (🔥 à partir de 2).
+- **`/versus` : choc des styles** (`game/stylematch.js`) : une ligne drôle avec les deux surnoms et leurs chiffres (les mêmes que `/stats`) ; absente si l'un des deux est encore Novice.
+- **Rappel en privé** : à 20 s de la fin de son tour d'indice, le joueur reçoit un message privé discret (en plus du rappel du groupe). Un seul rappel par tour.

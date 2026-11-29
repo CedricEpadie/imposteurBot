@@ -17,7 +17,7 @@ export const commandsText = () =>
   `▫️ *${P}stats* : tes statistiques (*${P}stats global*) • *${P}defis* : défis de la semaine\n` +
   `▫️ *${P}records* : panthéon du groupe • *${P}versus @joueur* : duel entre deux joueurs\n\n` +
   `🔮 *Spectateurs*\n` +
-  `▫️ *${P}pari @joueur* : devine l’imposteur sans jouer • *${P}voyants* : classement des voyants\n\n` +
+  `▫️ *${P}pari @joueur* : devine l’imposteur sans jouer • *${P}pari civils* / *${P}pari imposteur* : mise sur le camp gagnant • *${P}voyants* : classement des voyants (série « Œil de lynx »)\n\n` +
   `📖 *${P}regles* : la carte des règles du jeu\n` +
   `🔧 Admin : *${P}imposteur ajouter* (mots) • *${P}imposteur reset* (effacer les scores)`
 

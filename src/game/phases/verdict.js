@@ -18,8 +18,9 @@ import { setupManche } from '../round.js'
 import { finalizeScores, gameLines } from '../scoring.js'
 import { recordGame, groupStats, withPeers } from '../../storage/scores.js'
 import { recordPair } from '../balance.js'
+import { momentFort } from '../highlights.js'
 import { styleNews } from '../stylechange.js'
-import { recordBets } from '../../storage/bets.js'
+import { recordBets, seerStreaks, lynxTier } from '../../storage/bets.js'
 import { groupRecords, brokenRecords } from '../../storage/records.js'
 import { recordAccusations } from '../../storage/relations.js'
 import { relationNews } from '../relations.js'
@@ -44,6 +45,7 @@ const { rounds } = config
 export const ejectForSilence = async (key, g, p) => {
   g.ejected ??= new Set()
   g.ejected.add(p)
+  g.voteStats = null // l'éjection n'est pas un vote
   bump(g, p, 'ejected')
   if (isImposter(g, p)) {
     await say(key, `🚪 ${tag(p.jid)} n’a donné aucun de ses ${clueRounds} indices : éjecté de la partie ! C’était ${roleReveal(true)}.\n${host('ejectedLiar')}`, [p.jid])
@@ -109,6 +111,7 @@ export const resolveVote = async (key, g, { accused, tie, ranking }) => {
 // Nouvelle manche : mêmes mots et mêmes rôles, joueurs encore en lice
 const nextManche = async (key, g, why) => {
   g.manche++
+  g.voteStats = null
   if (g.manche > rounds.maxManches) return conclude(key, 'imposteur', `⌛ Trop de manches sans verdict : ${ie(g, 'l’imposteur l’emporte', 'les imposteurs l’emportent')}.`)
   setupManche(g)
   g.phase = 'between' // aucun message de jeu accepté pendant l’annonce
@@ -175,19 +178,51 @@ const progress = (g, before, after) => {
   return out
 }
 
-// Paris des spectateurs : enregistrés, et annoncés en une ligne (gagnants / perdants)
+// Paris des spectateurs (suspect + camp) : enregistrés, annoncés en quelques lignes (gagnants, perdants, nouveau palier « Œil de lynx »)
 let seerJids = []
-const resolveBets = (key, g) => {
+const resolveBets = (key, g, winner) => {
   seerJids = []
-  if (!g.bets?.size) return []
-  const impNums = new Set(g.imposters.map((p) => p.num))
-  const list = [...g.bets].map(([n, b]) => ({ num: n, jid: b.jid, target: b.target, hit: impNums.has(b.target) }))
+  const list = [
+    ...[...(g.bets || [])].map(([n, b]) => ({ num: n, jid: b.jid, target: b.target, hit: g.imposters.some((p) => p.num === b.target), kind: 'imposteur' })),
+    ...[...(g.campBets || [])].map(([n, b]) => ({ num: n, jid: b.jid, target: b.side, hit: b.side === winner, kind: 'camp' })),
+  ]
+  if (!list.length) return []
+  const before = seerStreaks(key)
   recordBets(key, g.gameId, list)
-  const right = list.filter((b) => b.hit)
-  const wrong = list.length - right.length
-  seerJids = right.map((b) => b.jid)
-  if (!right.length) return [`🔮 ${count(list.length, 'spectateur a parié', 'spectateurs ont parié')} : personne n’a vu clair cette fois !`]
-  return [`🔮 *Voyant${right.length > 1 ? 's' : ''}* : ${right.map((b) => tag(b.jid)).join(', ')} ${right.length > 1 ? 'avaient' : 'avait'} flairé l’imposteur !${wrong ? ` (${count(wrong, 'pari raté', 'paris ratés')})` : ''}`]
+  const after = seerStreaks(key)
+  const out = []
+
+  const suspects = list.filter((b) => b.kind === 'imposteur')
+  const right = suspects.filter((b) => b.hit)
+  if (suspects.length) {
+    const wrong = suspects.length - right.length
+    out.push(
+      right.length
+        ? `🔮 *Voyant${right.length > 1 ? 's' : ''}* : ${right.map((b) => tag(b.jid)).join(', ')} ${right.length > 1 ? 'avaient' : 'avait'} flairé l’imposteur !${wrong ? ` (${count(wrong, 'pari raté', 'paris ratés')})` : ''}`
+        : `🔮 ${count(suspects.length, 'spectateur a parié', 'spectateurs ont parié')} sur l’imposteur : personne n’a vu clair cette fois !`
+    )
+  }
+  const camps = list.filter((b) => b.kind === 'camp')
+  const good = camps.filter((b) => b.hit)
+  if (camps.length) {
+    const label = winner === 'civils' ? 'les civils' : ie(g, 'l’imposteur', 'les imposteurs')
+    out.push(good.length ? `🎲 Bon camp (${label}) : ${good.map((b) => tag(b.jid)).join(', ')} !` : `🎲 ${count(camps.length, 'spectateur avait misé', 'spectateurs avaient misé')} sur l’autre camp… ${label} l’emportent.`)
+  }
+  seerJids = [...new Set(list.filter((b) => b.hit).map((b) => b.jid))]
+
+  // Nouveau palier « Œil de lynx » (3, 5, 10 bonnes devinettes d'affilée)
+  const seen = new Set()
+  for (const b of list) {
+    if (seen.has(b.num)) continue
+    seen.add(b.num)
+    const was = lynxTier(before.get(b.num)?.best || 0)
+    const now = lynxTier(after.get(b.num)?.best || 0)
+    if (now && (!was || now.tier > was.tier)) {
+      out.push(`${now.icon} ${tag(b.jid)} débloque le titre *Œil de lynx* : ${now.tier} bonnes devinettes d’affilée !`)
+      if (!seerJids.includes(b.jid)) seerJids.push(b.jid)
+    }
+  }
+  return out
 }
 
 // Texte de repli : total de points des participants après la partie
@@ -218,8 +253,9 @@ export const conclude = async (key, winner, reason, extraMentions = [], viaGuess
     const won = new Set(rows.filter((r) => r.won).map((r) => r.num))
     const bonds = relationNews(key, g.players, g.gameId, won) // rivalités et duos complices
     const styles = styleNews(key, g.players, after)
-    const seerNews = resolveBets(key, g)
-    news = [...progress(g, before, after), ...challenges, ...broken, ...bonds, ...styles, ...seerNews]
+    const seerNews = resolveBets(key, g, winner)
+    const moment = momentFort(g, winner, viaGuess)
+    news = [...(moment ? [moment] : []), ...progress(g, before, after), ...challenges, ...broken, ...bonds, ...styles, ...seerNews]
   } catch (e) {
     console.error('[imposteur] enregistrement des scores impossible :', e.message)
   }

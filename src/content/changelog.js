@@ -2,6 +2,14 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '1.15.0',
+    items: [
+      '⭐ Moment fort : en fin de partie, le bot relève le fait marquant (unanimité à tort, imposteur invisible, vote à une voix, victoire volée sur le mot).',
+      '🔮 Spectateurs : /pari civils ou /pari imposteur pour miser sur le camp gagnant. 3, 5 ou 10 bonnes devinettes d’affilée = titre Œil de lynx.',
+      '⚔️ /versus compare aussi les styles de jeu. ⏳ À 20 s de ton tour, un message privé discret te prévient.',
+    ],
+  },
+  {
     version: '1.14.1',
     items: ['📜 /aide affiche maintenant la liste des commandes, et /regles la carte des règles du jeu.'],
   },

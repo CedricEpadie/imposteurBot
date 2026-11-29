@@ -35,6 +35,7 @@ export const serializeGame = (g) => {
     stats: g.stats || {},
     votes: g.votes ? [...g.votes].map(([v, t]) => [n(v), n(t)]) : null,
     bets: g.bets ? [...g.bets].map(([num, b]) => [num, b.jid, b.target]) : [],
+    campBets: g.campBets ? [...g.campBets].map(([num, b]) => [num, b.jid, b.side]) : [],
   }
 }
 
@@ -72,6 +73,7 @@ export const deserializeGame = (s) => {
   }
   g.stats = s.stats || {}
   g.bets = new Map((s.bets || []).map(([num, jid, target]) => [num, { jid, target }]))
+  g.campBets = new Map((s.campBets || []).map(([num, jid, side]) => [num, { jid, side }]))
   if (s.votes) g.votes = new Map(s.votes.map(([v, t]) => [ref(v), ref(t)]))
   return g
 }

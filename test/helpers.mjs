@@ -90,7 +90,7 @@ export const boot = async ({ env = {}, seed = 1 } = {}) => {
   const last = (re) => [...texts()].reverse().find((t) => re.test(t))
   // SVG de la dernière image dont la légende correspond (le faux « sharp » renvoie le SVG tel quel) ; '' si aucune
   const image = (re) => String([...sock.sent.slice(baseline)].reverse().find((r) => r.content.image && re.test(r.content.caption || ''))?.content.image || '')
-  const dmOf = (n) => [...sock.sent.slice(baseline)].reverse().find((r) => r.jid === jid(n) && r.content.text)?.content.text || ''
+  const dmOf = (n) => [...sock.sent.slice(baseline)].reverse().find((r) => r.jid === jid(n) && r.content.text && !/C’est ton tour dans la partie/.test(r.content.text))?.content.text || ''
 
   const waitFor = async (re, maxMs = 200000, step = 1000) => {
     for (let t = 0; t < maxMs; t += step) {

@@ -93,6 +93,10 @@ const MIGRATIONS = [
   );
   CREATE INDEX idx_bets_group ON bets (group_jid, ts);
   `,
+  `
+  -- v1.15 : paris sur le camp gagnant (kind = 'camp', target = 'civils' | 'imposteur') en plus des paris sur un suspect (kind = 'imposteur')
+  ALTER TABLE bets ADD COLUMN kind TEXT NOT NULL DEFAULT 'imposteur';
+  `,
 ]
 
 let db = null

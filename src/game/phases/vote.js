@@ -12,6 +12,7 @@ import { header } from '../phases-meta.js'
 import { pl, count, voteQuestion } from '../wording.js'
 import { scoreVotes, mancheLines } from '../scoring.js'
 import { resolveVote } from './verdict.js'
+import { voteStats } from '../highlights.js'
 import { host, phrase } from '../voice.js'
 
 const { voteSeconds } = config.game
@@ -63,6 +64,7 @@ export const endVote = async (key) => {
   for (const target of g.votes.values()) counts.set(target, (counts.get(target) || 0) + 1)
   const ranking = [...counts.entries()].sort((a, b) => b[1] - a[1])
 
+  g.voteStats = voteStats(g) // pour le « moment fort » de fin de partie
   scoreVotes(g) // points des votes justes
 
   if (!ranking.length) return resolveVote(key, g, { accused: null, tie: false, ranking })
