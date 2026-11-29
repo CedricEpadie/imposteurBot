@@ -414,3 +414,7 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 
 - **Bête noire, chasseur, victime** (`storage/relations.js` `playerTies`) : calculés depuis la table `accusations` croisée avec le rôle de la cible dans la partie (`results`). Bête noire : au moins 3 votes contre toi, avec la part à tort ; chasseur et victime : au moins 2. Carte (section RELATIONS) et texte de repli, sans mention.
 - **`/aide <commande>`** (`commands/help.js` `DETAILS`) : fiche courte par commande, avec les alias (`/aide vs`, `/aide join`…). Sans argument, la liste habituelle.
+
+## v2.3.1 — débat et vote plus longs
+
+Le débat dure 90 s (avant : 60 s) et le vote 60 s (avant : 45 s). Réglable avec `DISCUSS_SECONDS` et `VOTE_SECONDS` dans `.env` (minimum 15 s). Les tests fixent les anciennes durées pour rester déterministes.

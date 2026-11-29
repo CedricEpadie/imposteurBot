@@ -14,6 +14,8 @@ export const boot = async ({ env = {}, seed = 1 } = {}) => {
     DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'imposteur-test-')),
     ROLE_DELIVERY: 'text',
     ROLE_SELF_DESTRUCT: '0',
+    DISCUSS_SECONDS: '60', // durées figées : les tests comptent les secondes
+    VOTE_SECONDS: '45',
     ...env,
   })
 

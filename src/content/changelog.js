@@ -2,6 +2,10 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.3.1',
+    items: ['⏱️ Plus de temps pour souffler : le débat dure 90 s (au lieu de 60) et le vote 60 s (au lieu de 45).'],
+  },
+  {
     version: '2.3.0',
     items: [
       '😤 /stats révèle ta bête noire (qui t’accuse le plus), ton chasseur (qui te démasque) et ta victime (que tu démasques).',

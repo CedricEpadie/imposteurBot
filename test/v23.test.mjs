@@ -68,3 +68,10 @@ test('/aide : liste seule, détail par commande, alias, commande inconnue', asyn
   for (const k of Object.keys(DETAILS)) assert.ok(detailOf(k), k)
   assert.ok(detailOf('join'))
 })
+
+test('durées par défaut : débat 90 s, vote 60 s, réglables', async () => {
+  const { spawnSync } = await import('node:child_process')
+  const run = (env) => spawnSync(process.execPath, ['--input-type=module', '-e', "const { config } = await import('./src/config.js'); console.log(config.game.discussSeconds, config.game.voteSeconds)"], { env: { ...process.env, DISCUSS_SECONDS: '', VOTE_SECONDS: '', ...env }, cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim()
+  assert.equal(run({}), '90 60')
+  assert.equal(run({ DISCUSS_SECONDS: '120', VOTE_SECONDS: '5' }), '120 15')
+})

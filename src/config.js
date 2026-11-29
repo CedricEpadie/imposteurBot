@@ -99,8 +99,8 @@ export const config = {
     readSeconds: 20, // temps pour lire son rôle avant les indices
     clueRounds: 2, // nombre de tours d’indices
     clueSeconds: 40, // temps pour donner son indice
-    discussSeconds: 60, // discussion libre avant le vote
-    voteSeconds: 45,
+    discussSeconds: Math.max(15, Number(env.DISCUSS_SECONDS ?? 90) || 90), // discussion libre avant le vote (90 s par défaut)
+    voteSeconds: Math.max(15, Number(env.VOTE_SECONDS ?? 60) || 60), // temps pour voter (60 s par défaut)
     guessSeconds: 30, // dernière chance de l’imposteur démasqué
     // Pause entre deux envois privés : durée tirée au hasard entre ces deux bornes (un rythme irrégulier ressemble plus à un humain
     // et limite les risques de blocage ; 15 joueurs = environ 45 s au lieu de 75 s)
