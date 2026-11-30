@@ -2,7 +2,8 @@
 // Ce module doit être importé en premier : il charge le fichier .env avant toute lecture de process.env.
 
 try {
-  process.loadEnvFile('.env') // Node ≥ 20.12 ; sans fichier .env, on utilise les variables d’environnement de l’hébergeur
+  // SKIP_ENV_FILE=1 (tests) : n'utilise pas le .env de la machine, pour des tests identiques partout
+  if (process.env.SKIP_ENV_FILE !== '1') process.loadEnvFile('.env') // Node ≥ 20.12 ; sans fichier .env, on utilise les variables d’environnement de l’hébergeur
 } catch {}
 
 const env = process.env

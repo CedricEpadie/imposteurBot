@@ -16,6 +16,7 @@ import { seerRanking } from '../storage/bets.js'
 import { weekChallenges } from './challenges.js'
 import { count } from './wording.js'
 import { announceSeasonEnd } from './saisons.js'
+import { deliver, betweenGroups } from './broadcast.js'
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
@@ -38,7 +39,7 @@ export const weekAwards = (stats) => {
 }
 
 // Annonce le MVP et le podium de la semaine précédente dans les groupes concernés (une seule fois par groupe et par semaine)
-export const announceSeasons = async (now = new Date(Date.now())) => {
+export const announceSeasons = async (now = new Date(Date.now()), { pause = false } = {}) => {
   const key = previousWeekKey(now)
   let sent = 0
   for (const group of groupsWithGames(key)) {
@@ -74,7 +75,7 @@ export const announceSeasons = async (now = new Date(Date.now())) => {
 
     const theme = activeTheme(now)
     const hello = theme ? `${greeting(theme)}\n\n` : ''
-    await sayVisual(group, {
+    const ok = await deliver(group, 'résumé de la semaine', async () => (await sayVisual(group, {
       svg: () => weeklySvg({ label, rows, voyant, rivalry, record, awards: cardAwards, season: sp.n >= 1 ? sp : null }),
       caption:
         `${hello}🏆 *Fin de la semaine (${label}) !*\n\n👑 *MVP de la semaine* : ${tag(mvp.jid)} — ${count(mvp.points, 'point')}, ${count(mvp.wins, 'victoire')} !\n\n${podium.join('\n')}` +
@@ -85,16 +86,18 @@ export const announceSeasons = async (now = new Date(Date.now())) => {
         (sp.n >= 1 ? `\n\n🏁 Saison ${sp.n} : semaine ${sp.week}/${sp.weeks}${sp.last ? ' (la dernière !)' : ''} — ${config.prefix}saison` : '') +
         `\n\n🆕 Nouvelle semaine : les compteurs repartent à zéro (tes statistiques et tes titres restent). ${config.prefix}top : classement de la semaine • ${config.prefix}top global : depuis le début`,
       mentions: [...new Set([...rows.slice(0, 3).map((r) => r.jid), ...awards.winners, ...(rivalry ? [rivalry.aJid, rivalry.bJid] : []), ...(record?.jid ? [record.jid] : [])])],
-    })
+    })).ok)
+    if (!ok) continue
     setSetting(group, 'season_announced', key)
     sent++
+    await betweenGroups(pause)
   }
   return sent
 }
 
 // Rappel du dimanche (à partir de 18 h) : MVP provisoire, écart avec le 2e, défis presque réussis. Une seule fois par groupe et par semaine.
 export const REMIND_HOUR = 18
-export const remindWeek = async (now = new Date(Date.now())) => {
+export const remindWeek = async (now = new Date(Date.now()), { pause = false } = {}) => {
   if (now.getDay() !== 0 || now.getHours() < REMIND_HOUR) return 0
   const key = weekKey(now)
   const hoursLeft = 24 - now.getHours()
@@ -126,21 +129,33 @@ export const remindWeek = async (now = new Date(Date.now())) => {
       (rows[1] && gap !== null && gap <= 6 ? `\n🔥 ${tag(rows[1].jid)} peut encore tout renverser : une partie suffit !` : '') +
       (nearLines.length ? `\n\n🎯 *Défis presque réussis*\n${nearLines.join('\n')}` : '') +
       `\n\n🎮 Une dernière partie ? *${config.prefix}imposteur* • ${config.prefix}top : le classement • ${config.prefix}defis : les défis`
-    await say(group, text, [...new Set([mvp.jid, rows[1]?.jid, ...near.slice(0, 4).map((x) => x.jid)].filter(Boolean))])
+    if (!(await deliver(group, 'rappel du dimanche', () => say(group, text, [...new Set([mvp.jid, rows[1]?.jid, ...near.slice(0, 4).map((x) => x.jid)].filter(Boolean))])))) continue
     setSetting(group, 'week_reminded', key)
     sent++
+    await betweenGroups(pause)
   }
   return sent
 }
 
 // Vérifie régulièrement (le bot doit être connecté pour écrire dans les groupes)
 export const startSeasons = () => {
-  const run = () => {
-    if (!isConnected()) return
-    announceSeasons()
-      .then(() => announceSeasonEnd())
-      .catch((e) => console.error('[imposteur] annonce de la semaine :', e.message))
-    remindWeek().catch((e) => console.error('[imposteur] rappel du dimanche :', e.message))
+  let running = false
+  const run = async () => {
+    if (!isConnected() || running) return
+    running = true // les annonces se font l'une après l'autre (avec une pause entre les groupes), jamais en parallèle
+    const now = new Date(Date.now())
+    for (const [label, fn] of [
+      ['annonce de la semaine', () => announceSeasons(now, { pause: true })],
+      ['annonce de la saison', () => announceSeasonEnd(now, { pause: true })],
+      ['rappel du dimanche', () => remindWeek(now, { pause: true })],
+    ]) {
+      try {
+        await fn()
+      } catch (e) {
+        console.error(`[imposteur] ${label} :`, e.message)
+      }
+    }
+    running = false
   }
   const first = setTimeout(run, 60_000)
   const timer = setInterval(run, 30 * 60_000)

@@ -10,6 +10,11 @@ export const jid = (n) => `${n}@s.whatsapp.net`
 
 export const boot = async ({ env = {}, seed = 1 } = {}) => {
   Object.assign(process.env, {
+    SKIP_ENV_FILE: '1', // le .env de la machine ne doit pas changer le résultat des tests
+    SEASON_WEEKS: '4',
+    SEASON_ANCHOR: '2026-11-09',
+    NO_COLOR: '1',
+    FORCE_COLOR: '0',
     DB_PATH: ':memory:',
     DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'imposteur-test-')),
     ROLE_DELIVERY: 'text',

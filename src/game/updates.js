@@ -3,11 +3,12 @@
 import { config } from '../config.js'
 import { appVersion } from '../core/alerts.js'
 import { isConnected } from '../core/heartbeat.js'
-import { sleep, jitterMs } from '../core/utils.js'
 import { getSetting, setSetting } from '../storage/settings.js'
 import { knownGroups } from '../storage/scores.js'
 import { getGame } from './store.js'
 import { say } from '../whatsapp/messenger.js'
+import { participatingGroups } from '../whatsapp/groups.js'
+import { deliver, betweenGroups } from './broadcast.js'
 import { CHANGELOG, compareVersions } from '../content/changelog.js'
 
 const MAX_ENTRIES = 3
@@ -25,7 +26,9 @@ export const updateText = (entries) => {
 export const announceUpdates = async ({ current = appVersion(), pause = true, log = CHANGELOG } = {}) => {
   if (!config.announceUpdates || !/^\d/.test(current)) return 0
   let sent = 0
-  for (const group of knownGroups()) {
+  // groupes qui ont joué + tous les groupes où le bot est présent (même sans partie terminée)
+  const groups = [...new Set([...knownGroups(), ...(await participatingGroups())])]
+  for (const group of groups) {
     const seen = getSetting(group, 'changelog_seen')
     if (seen !== null && compareVersions(seen, current) >= 0) continue
     const entries = newsFor(seen, current, log)
@@ -34,15 +37,10 @@ export const announceUpdates = async ({ current = appVersion(), pause = true, lo
       continue
     }
     if (getGame(group)) continue // partie en cours : on ne la dérange pas, on réessaie plus tard
-    try {
-      await say(group, updateText(entries))
-      setSetting(group, 'changelog_seen', current)
-      sent++
-    } catch (e) {
-      console.warn('[imposteur] nouveautés non envoyées :', group, e.message)
-      continue
-    }
-    if (pause) await sleep(jitterMs(3, 8)) // pas de rafale sur plusieurs groupes
+    if (!(await deliver(group, 'nouveautés', () => say(group, updateText(entries))))) continue
+    setSetting(group, 'changelog_seen', current)
+    sent++
+    await betweenGroups(pause) // pas de rafale sur plusieurs groupes
   }
   return sent
 }

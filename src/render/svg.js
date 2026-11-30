@@ -69,11 +69,11 @@ export const sayVisual = async (chat, { svg, caption, fallback, mentions = [], f
     try {
       const image = await svgToJpeg(typeof svg === 'function' ? svg() : svg)
       const sent = await sayImage(chat, image, caption, mentions)
-      if (sent) return { image: true }
+      if (sent) return { image: true, ok: true }
     } catch (e) {
       if (!e.degraded) console.warn('[imposteur] image impossible, repli en texte :', e.message)
     }
   }
-  await say(chat, fallback ?? caption, fallbackMentions)
-  return { image: false }
+  const sent = await say(chat, fallback ?? caption, fallbackMentions)
+  return { image: false, ok: Boolean(sent) }
 }

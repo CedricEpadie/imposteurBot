@@ -24,6 +24,10 @@ export default function makeWASocket() {
     },
     async sendPresenceUpdate() {},
     async chatModify() {},
+    participating: [], // groupes où le bot est présent (groupFetchAllParticipating)
+    async groupFetchAllParticipating() {
+      return Object.fromEntries(sock.participating.map((j) => [j, { id: j }]))
+    },
     async groupMetadata() {
       return { participants: sock.groupParticipants }
     },

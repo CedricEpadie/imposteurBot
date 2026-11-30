@@ -2,6 +2,10 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.4.1',
+    items: ['🔔 Les annonces du bot (nouveautés, fin de semaine, fin de saison) sont maintenant renvoyées jusqu’à ce que le groupe les reçoive vraiment.'],
+  },
+  {
     version: '2.4.0',
     items: ['📚 Beaucoup plus de mots : environ 330 nouvelles paires dans chaque catégorie de tous les packs (627 au total).'],
   },

@@ -7,6 +7,7 @@ import { seasonOf, seasonWindow, seasonLabel, seasonRanking, seasonProgress, gro
 import { sayVisual } from '../render/svg.js'
 import { rankingSvg } from '../render/ranking.js'
 import { count } from './wording.js'
+import { deliver, betweenGroups } from './broadcast.js'
 
 const MEDALS = ['🥇', '🥈', '🥉']
 const podiumLines = (rows) => rows.slice(0, 3).map((r, i) => `${MEDALS[i]} ${tag(r.jid)} — ${count(r.points, 'pt')} • ${count(r.wins, 'victoire')} / ${count(r.games, 'partie')}`)
@@ -18,7 +19,7 @@ export const seasonHeader = (now = new Date(Date.now())) => {
 }
 
 // Annonce de clôture : une seule fois par groupe et par saison. Retourne le nombre d'annonces envoyées.
-export const announceSeasonEnd = async (now = new Date(Date.now())) => {
+export const announceSeasonEnd = async (now = new Date(Date.now()), { pause = false } = {}) => {
   const n = seasonOf(now) - 1
   if (n < 1) return 0
   let sent = 0
@@ -30,7 +31,7 @@ export const announceSeasonEnd = async (now = new Date(Date.now())) => {
     recordSeasonChampion(group, n, { num: champ.num, jid: champ.jid, points: champ.points })
     const games = rows.reduce((t, r) => t + r.games, 0)
     const crowns = groupStats(group).get(champ.num)?.seasonTitles || 1
-    await sayVisual(group, {
+    const ok = await deliver(group, 'fin de saison', async () => (await sayVisual(group, {
       svg: () => rankingSvg(rows, { title: `SAISON ${n} — CLASSEMENT FINAL`, subtitle: `Saison ${seasonLabel(n)}`, mvp: true }),
       caption:
         `🏁 *Fin de la saison ${n} !* (${seasonLabel(n)})\n\n👑 *Champion de la saison* : ${tag(champ.jid)} — ${count(champ.points, 'point')}, ${count(champ.wins, 'victoire')} !${crowns > 1 ? ` (${count(crowns, 'saison remportée', 'saisons remportées')})` : ''}\n\n${podiumLines(rows).join('\n')}\n\n` +
@@ -38,9 +39,11 @@ export const announceSeasonEnd = async (now = new Date(Date.now())) => {
       mentions: [...new Set(rows.slice(0, 3).map((r) => r.jid))],
       fallback: `🏁 Fin de la saison ${n} (${seasonLabel(n)}) !\n\n👑 Champion : ${tag(champ.jid)} — ${count(champ.points, 'point')}\n\n${podiumLines(rows).join('\n')}\n\n🆕 Saison ${n + 1} : le classement de saison repart de zéro.`,
       fallbackMentions: rows.slice(0, 3).map((r) => r.jid),
-    })
+    })).ok)
+    if (!ok) continue
     setSetting(group, 'saison_closed', n)
     sent++
+    await betweenGroups(pause)
   }
   return sent
 }

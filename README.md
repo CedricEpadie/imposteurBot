@@ -422,3 +422,8 @@ Le débat dure 90 s (avant : 60 s) et le vote 60 s (avant : 45 s). Réglable ave
 ## v2.4 — plus de paires
 
 Chaque catégorie de chaque pack a été complétée (627 paires au total, contre environ 300). Les identifiants de paires étant `pack|catégorie|mot`, les ajouts n'affectent pas l'historique des paires déjà jouées. Les paires ajoutées avec la commande des admins (dossier de données) restent fusionnées avec les packs fournis.
+
+## v2.4.1 — annonces fiables, tests indépendants du `.env`
+
+- **Annonces** (`game/broadcast.js`) : `say` ne lève pas d'erreur (il renvoie `null` si l'envoi échoue) et les annonces étaient marquées « faites » même quand le message n'était pas parti : le groupe ne le recevait alors jamais. Désormais nouveautés, résumé de la semaine, fin de saison et rappel du dimanche ne sont marqués qu'après un envoi réussi, retentés toutes les 30 minutes (6 essais, puis arrêt jusqu'au redémarrage), un groupe en échec ne bloque pas les suivants, et une pause de 3 à 8 s sépare deux groupes. Les nouveautés partent aussi vers les groupes où le bot est présent sans partie terminée (liste WhatsApp, `whatsapp/groups.js`). Les annonces déjà perdues avant cette version ne sont pas renvoyées.
+- **Tests** : `SKIP_ENV_FILE=1` (posé par les tests) ignore le `.env` de la machine ; les tests fixent aussi la durée des saisons et désactivent les couleurs du terminal.
