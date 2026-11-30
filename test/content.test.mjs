@@ -40,18 +40,18 @@ test('le lanceur choisit un pack dans la salle d’attente ; les mots viennent d
 
 test('ajouter des mots : admin seulement, validation, écriture dans un fichier modifiable', async () => {
   b.mark()
-  await b.send(G, PL[1], '/imposteur ajouter foot : Joueurs : Pelé / Maradona')
+  await b.send(G, PL[1], '/imposteur ajouter foot : Joueurs : Eusébio / Garrincha')
   assert.ok(b.has(/réservée aux admins/))
 
-  await b.send(G, PL[0], '/imposteur ajouter foot : Joueurs : Pelé / Maradona')
-  assert.ok(b.has(/Paire ajoutée : \*Pelé\* \/ \*Maradona\*/), 'casse et accents conservés')
+  await b.send(G, PL[0], '/imposteur ajouter foot : Joueurs : Eusébio / Garrincha')
+  assert.ok(b.has(/Paire ajoutée : \*Eusébio\* \/ \*Garrincha\*/), 'casse et accents conservés')
   const file = path.join(DATA, 'packs', 'foot.json')
   assert.ok(fs.existsSync(file), 'fichier créé dans le dossier de données')
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).categories['⚽ Joueurs'], [['Pelé', 'Maradona']], 'catégorie existante retrouvée sans emoji')
-  assert.ok(pairsFor(['foot']).some((x) => x.a === 'Pelé' && x.b === 'Maradona'), 'disponible tout de suite en jeu')
-  assert.equal(getPack('foot').categories['⚽ Joueurs'].length, 10, 'fusionné avec le pack fourni (9 + 1)')
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).categories['⚽ Joueurs'], [['Eusébio', 'Garrincha']], 'catégorie existante retrouvée sans emoji')
+  assert.ok(pairsFor(['foot']).some((x) => x.a === 'Eusébio' && x.b === 'Garrincha'), 'disponible tout de suite en jeu')
+  assert.equal(getPack('foot').categories['⚽ Joueurs'].length, 24, 'fusionné avec le pack fourni (23 + 1)')
 
-  await b.send(G, PL[0], '/imposteur ajouter foot : Joueurs : maradona / pelé')
+  await b.send(G, PL[0], '/imposteur ajouter foot : Joueurs : garrincha / eusébio')
   assert.ok(b.has(/cette paire existe déjà/))
   await b.send(G, PL[0], '/imposteur ajouter Joueurs : Messi')
   assert.ok(b.has(/Usage : \*\/imposteur ajouter/))

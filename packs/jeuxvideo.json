@@ -12,7 +12,21 @@
       ["Zelda","Final Fantasy"],
       ["League of Legends","Dota"],
       ["Among Us","Mafia"],
-      ["Free Fire","PUBG Mobile"]
+      ["Free Fire","PUBG Mobile"],
+      ["Valorant","Counter-Strike"],
+      ["Apex Legends","Warzone"],
+      ["The Last of Us","Uncharted"],
+      ["God of War","Assassin’s Creed"],
+      ["Candy Crush","Subway Surfers"],
+      ["Clash of Clans","Clash Royale"],
+      ["Genshin Impact","Honkai Star Rail"],
+      ["Elden Ring","Dark Souls"],
+      ["Spider-Man","Batman Arkham"],
+      ["Fall Guys","Stumble Guys"],
+      ["The Sims","Animal Crossing"],
+      ["Rocket League","FIFA"],
+      ["eFootball","EA FC"],
+      ["NBA 2K","FIFA"]
     ],
     "🧑‍🎤 Personnages": [
       ["Mario","Sonic"],
@@ -24,7 +38,21 @@
       ["Lara Croft","Samus"],
       ["Steve","Creeper"],
       ["Bowser","Ganondorf"],
-      ["Yoshi","Toad"]
+      ["Yoshi","Toad"],
+      ["Geralt","Kratos"],
+      ["Ezio","Altaïr"],
+      ["Cloud","Sephiroth"],
+      ["Sonic","Tails"],
+      ["Peach","Daisy"],
+      ["Crash Bandicoot","Spyro"],
+      ["Ryu","Ken"],
+      ["Sub-Zero","Scorpion"],
+      ["Master Chief","Doom Slayer"],
+      ["Joel","Ellie"],
+      ["Mega Man","Bomberman"],
+      ["Kirby","Jigglypuff"],
+      ["Isabelle","Tom Nook"],
+      ["Ryu","Chun-Li"]
     ],
     "🎛️ Consoles et matériel": [
       ["PlayStation","Xbox"],
@@ -36,7 +64,21 @@
       ["PS5","PS4"],
       ["Wii","Switch"],
       ["Steam","Epic Games"],
-      ["téléphone","tablette"]
+      ["téléphone","tablette"],
+      ["Xbox Series X","PS5"],
+      ["Nintendo DS","Game Boy"],
+      ["PSP","PS Vita"],
+      ["Joystick","Manette"],
+      ["Casque VR","Casque audio"],
+      ["Carte graphique","Processeur"],
+      ["SSD","Disque dur"],
+      ["Cartouche","CD"],
+      ["Wi-Fi","Câble Ethernet"],
+      ["Manette PS","Manette Xbox"],
+      ["Switch Lite","Switch OLED"],
+      ["Steam Deck","Switch"],
+      ["Clavier mécanique","Souris gaming"],
+      ["RAM","Stockage"]
     ],
     "🏆 Vocabulaire de joueur": [
       ["noob","pro"],
@@ -48,7 +90,21 @@
       ["tournoi","classement"],
       ["skin","arme"],
       ["lag","bug"],
-      ["sauvegarde","checkpoint"]
+      ["sauvegarde","checkpoint"],
+      ["respawn","spawn"],
+      ["camper","rusher"],
+      ["headshot","one-shot"],
+      ["classé","amical"],
+      ["main","smurf"],
+      ["DLC","extension"],
+      ["patch","mise à jour"],
+      ["speedrun","walkthrough"],
+      ["buff","nerf"],
+      ["loot","butin"],
+      ["grind","farm"],
+      ["clan","guilde"],
+      ["AFK","déconnecté"],
+      ["map","minimap"]
     ]
   }
 }

@@ -418,3 +418,7 @@ Le bot avertit après le premier indice manqué. Règle écrite dans `/aide`, da
 ## v2.3.1 — débat et vote plus longs
 
 Le débat dure 90 s (avant : 60 s) et le vote 60 s (avant : 45 s). Réglable avec `DISCUSS_SECONDS` et `VOTE_SECONDS` dans `.env` (minimum 15 s). Les tests fixent les anciennes durées pour rester déterministes.
+
+## v2.4 — plus de paires
+
+Chaque catégorie de chaque pack a été complétée (627 paires au total, contre environ 300). Les identifiants de paires étant `pack|catégorie|mot`, les ajouts n'affectent pas l'historique des paires déjà jouées. Les paires ajoutées avec la commande des admins (dossier de données) restent fusionnées avec les packs fournis.

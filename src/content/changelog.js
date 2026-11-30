@@ -2,6 +2,10 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.4.0',
+    items: ['📚 Beaucoup plus de mots : environ 330 nouvelles paires dans chaque catégorie de tous les packs (627 au total).'],
+  },
+  {
     version: '2.3.1',
     items: ['⏱️ Plus de temps pour souffler : le débat dure 90 s (au lieu de 60) et le vote 60 s (au lieu de 45).'],
   },
