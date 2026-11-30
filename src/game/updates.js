@@ -1,5 +1,5 @@
 // Nouveautés après une mise à jour : une fois par groupe, un court résumé de ce qui a changé depuis la dernière version vue par le groupe.
-// Réglage « changelog_seen » = dernière version annoncée. Un groupe qui a une partie en cours attend la prochaine vérification.
+// Réglage « changelog_seen » = dernière version annoncée. Un groupe qui a une partie en cours attend la fin de la partie (vérification toutes les 2 minutes).
 import { config } from '../config.js'
 import { appVersion } from '../core/alerts.js'
 import { isConnected } from '../core/heartbeat.js'
@@ -50,8 +50,10 @@ export const startUpdates = () => {
     if (!isConnected()) return
     announceUpdates().catch((e) => console.error('[imposteur] nouveautés :', e.message))
   }
-  const first = setTimeout(run, 90_000)
-  const timer = setInterval(run, 30 * 60_000)
+  // Dès le démarrage (20 s : le temps que la connexion soit établie), puis toutes les 2 min : une partie en cours ou un envoi raté
+  // ne retarde que de quelques minutes ; la requête est légère et la liste des groupes WhatsApp est mise en cache.
+  const first = setTimeout(run, 20_000)
+  const timer = setInterval(run, 2 * 60_000)
   first.unref?.()
   timer.unref()
   return timer

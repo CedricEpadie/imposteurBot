@@ -12,6 +12,7 @@ import { randInt, weightedSample } from '../core/random.js'
 import { pairWeights } from './balance.js'
 
 const RECENT_CATEGORIES = 3
+const RECENT_PACKS = 2 // un même pack ne revient pas deux parties de suite
 const RECENT_WORDS = 14
 const USED_MAX = 5000
 
@@ -44,6 +45,7 @@ export const activePackIds = (key) => {
 }
 
 export const pairHash = (id) => crypto.createHash('sha1').update(id).digest('base64url').slice(0, 8)
+const packOf = (x) => x.id.split('|')[0]
 const groupOf = (x) => x.id.slice(0, x.id.length - x.a.length - 1) // « pack|catégorie »
 
 // Tire une paire : { cat, civil (mot des civils), close (mot proche de l’imposteur, mode « proche »), hash (empreinte pour les statistiques) }
@@ -62,9 +64,16 @@ export const pickPairInfo = (key) => {
   const fresh = pool.filter((x) => !recentWords.includes(norm(x.a)) && !recentWords.includes(norm(x.b)))
   if (fresh.length) pool = fresh
 
-  // catégorie d’abord (hors les dernières jouées), puis paire dans la catégorie
+  // Pack d'abord (tous les packs ont la même chance, quel que soit leur nombre de catégories ou de paires, hors les 2 derniers
+  // packs joués), puis catégorie du pack (hors les dernières jouées), puis paire dans la catégorie.
+  const recentPacks = load(key, 'recent_packs')
+  const packs = [...new Set(pool.map(packOf))]
+  const packWindow = Math.min(RECENT_PACKS, packs.length - 1)
+  const packAvoid = packWindow > 0 ? recentPacks.slice(-packWindow) : []
+  const packChoices = packs.filter((p) => !packAvoid.includes(p))
+  const pack = pick(packChoices.length ? packChoices : packs)
   const recentCats = load(key, 'recent_cats')
-  const groups = [...new Set(pool.map(groupOf))]
+  const groups = [...new Set(pool.filter((x) => packOf(x) === pack).map(groupOf))]
   const window = Math.min(RECENT_CATEGORIES, groups.length - 1)
   const avoid = window > 0 ? recentCats.slice(-window) : []
   const candidates = groups.filter((g) => !avoid.includes(g))
@@ -75,6 +84,7 @@ export const pickPairInfo = (key) => {
 
   used.add(pairHash(chosen.id))
   save(key, 'used_pairs', [...used].slice(-USED_MAX))
+  save(key, 'recent_packs', [...recentPacks, pack].slice(-RECENT_PACKS))
   save(key, 'recent_cats', [...recentCats, group].slice(-RECENT_CATEGORIES))
   save(key, 'recent_words', [...recentWords, norm(chosen.a), norm(chosen.b)].slice(-RECENT_WORDS))
 

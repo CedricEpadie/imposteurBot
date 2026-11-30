@@ -25,6 +25,7 @@ test('un groupe en échec n’empêche pas les autres et n’est pas marqué « 
   assert.equal(getSetting(G[0], 'season_announced'), null, 'A : pas marqué fait')
   assert.equal(getSetting(G[1], 'season_announced'), '2023-11-06')
   sock.failFor.clear()
+  await b.advance(11 * 60_000)
   assert.equal(await announceSeasons(), 1, 'A est retenté et reçoit son résumé')
   assert.equal(getSetting(G[0], 'season_announced'), '2023-11-06')
   assert.equal(await announceSeasons(), 0)
@@ -38,6 +39,7 @@ test('nouveautés : aussi pour un groupe où le bot est présent sans partie ter
   assert.equal(first, 3, 'les 3 groupes avec parties ; NEW échoue')
   assert.equal(getSetting(NEW, 'changelog_seen'), null)
   globalThis.__sock.failFor.clear()
+  await b.advance(11 * 60_000)
   assert.equal(await announceUpdates({ current: '2.4.0', pause: false }), 1)
   assert.equal(getSetting(NEW, 'changelog_seen'), '2.4.0')
   assert.ok(globalThis.__sock.sent.some((m) => m.jid === NEW && /Nouveautés/.test(m.content.text || '')))
@@ -53,6 +55,7 @@ test('fin de saison : retenté tant que l’envoi échoue, puis une seule fois',
   const n1 = await announceSeasonEnd(now)
   assert.equal(getSetting(SG, 'saison_closed', 0) >= 1, false, 'échec : saison non clôturée')
   globalThis.__sock.failFor.clear()
+  await b.advance(11 * 60_000)
   const n2 = await announceSeasonEnd(now)
   assert.ok(n2 >= 1 && n1 < n2 + 5)
   assert.equal(Number(getSetting(SG, 'saison_closed', 0)), 1)
@@ -64,7 +67,10 @@ test('abandon après MAX_TRIES échecs consécutifs (jusqu’au redémarrage)', 
   const D = '120363000000000160@g.us'
   scores.recordGame(D, 'd1', [row('237688880004')], Date.now())
   globalThis.__sock.failFor.add(D)
-  for (let i = 0; i < MAX_TRIES + 2; i++) await announceUpdates({ current: '2.4.1', pause: false })
+  for (let i = 0; i < MAX_TRIES + 2; i++) {
+    await announceUpdates({ current: '2.4.1', pause: false })
+    await b.advance(11 * 60_000)
+  }
   globalThis.__sock.failFor.clear()
   assert.equal(getSetting(D, 'changelog_seen'), null)
   assert.equal(await announceUpdates({ current: '2.4.1', pause: false }), 0, 'on a cessé d’insister')

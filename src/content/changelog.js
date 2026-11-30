@@ -2,6 +2,10 @@
 // À chaque version qui change le jeu : ajouter une entrée en tête (3 ou 4 lignes courtes, côté joueurs).
 export const CHANGELOG = [
   {
+    version: '2.5.0',
+    items: ['🎲 Thèmes bien plus variés : chaque pack (Base, Foot, Jeux vidéo, Musique, Anime, Douala, Yaoundé…) a la même chance de sortir, et jamais le même pack deux parties de suite.'],
+  },
+  {
     version: '2.4.1',
     items: ['🔔 Les annonces du bot (nouveautés, fin de semaine, fin de saison) sont maintenant renvoyées jusqu’à ce que le groupe les reçoive vraiment.'],
   },

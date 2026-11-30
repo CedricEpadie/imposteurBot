@@ -90,11 +90,7 @@ jobs:
             git reset --hard origin/master
             # 1) Construire la nouvelle image pendant que l'ancienne tourne encore
             docker compose build
-            # 2) Verrouillage : le bot refuse les nouvelles parties et on attend la fin de celles en cours (15 min au plus).
-            #    Les parties encore en cours après ce délai sont gelées puis reprises au redémarrage. Sans effet si le bot
-            #    ne tourne pas ou s'il s'agit d'une ancienne version (le script n'y existe pas) : la mise à jour continue.
-            docker compose exec -T bot node scripts/wait-idle.mjs --max 900 || echo "Verrou indisponible : mise à jour immédiate."
-            # 3) Redémarrage (arrêt propre : parties gelées, groupes prévenus)
+            # 2) Redémarrage immédiat, sans attendre la fin des parties : arrêt propre, parties gelées puis reprises avec leur temps restant
             docker compose up -d
             echo "Attente de la sonde de santé (jusqu'à 3 min)…"
             for i in $(seq 1 18); do

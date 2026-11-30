@@ -136,3 +136,26 @@ test('ordre de parole : jamais le même premier orateur deux parties de suite', 
   }
   for (const c of firstCounts.values()) assert.ok(c > 60 && c < 140, `premier orateur équilibré (${c}/600)`)
 })
+
+test('mots : tous les packs ont la même chance, aucun ne revient deux parties de suite', async () => {
+  const { pickPairInfo } = await import('../src/game/words.js')
+  const { getPacks } = await import('../src/content/packs.js')
+  const nPacks = getPacks().length
+  const count = new Map()
+  const N = 1400
+  for (let g = 0; g < 7; g++) {
+    // plusieurs groupes (historiques indépendants), 200 parties chacun
+    let prev = null
+    for (let i = 0; i < N / 7; i++) {
+      const { pack } = pickPairInfo(`equite${g}@g.us`)
+      assert.notEqual(pack, prev, 'jamais deux fois de suite le même pack')
+      prev = pack
+      count.set(pack, (count.get(pack) || 0) + 1)
+    }
+  }
+  assert.equal(count.size, nPacks, 'tous les packs sortent')
+  for (const [pack, n] of count) {
+    const share = n / N
+    assert.ok(share > 0.7 / nPacks && share < 1.3 / nPacks, `${pack} : ${(share * 100).toFixed(1)} % (attendu ≈ ${(100 / nPacks).toFixed(1)} %)`)
+  }
+})
