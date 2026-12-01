@@ -8,6 +8,7 @@ services:
     restart: unless-stopped      # relancé après un plantage ou un redémarrage du serveur
     env_file: .env               # PREFIX, ADMIN_NUMBERS, STATE_KEY, ROLE_DELIVERY…
     environment:
+      NODE_OPTIONS: --dns-result-order=ipv4first
       AUTH_DIR: /data/auth       # session WhatsApp (à ne jamais perdre)
       DATA_DIR: /data/db         # scores, parties en cours, sauvegardes, packs ajoutés
     volumes:
