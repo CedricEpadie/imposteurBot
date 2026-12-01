@@ -91,7 +91,7 @@ ssh-keygen -t ed25519 -f imposteur_deploy -N "" -C github-actions
 ssh-copy-id -i imposteur_deploy.pub UTILISATEUR@IP_DU_SERVEUR
 ```
 **c) Secrets** : GitHub → Settings → Secrets and variables → Actions → New repository secret :
-`SSH_HOST` (IP ou domaine), `SSH_USER`, `SSH_KEY` (contenu complet de `imposteur_deploy`, clé **privée**), `SSH_PORT` (si ≠ 22).
+`SSH_HOST` (IP ou domaine), `SSH_USER`, `SSH_KEY` (contenu complet de `imposteur_deploy`, clé **privée**), `SSH_PORT` (si ≠ 22), et, recommandé, `SSH_FINGERPRINT` : l'empreinte de la clé du serveur (sur le serveur : `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`, à coller sous la forme `SHA256:…`). Le déploiement refuse alors un serveur dont la clé ne correspond pas.
 Variable facultative (onglet Variables) : `DEPLOY_DIR` si le bot n'est pas dans `~/imposteurBot`.
 Puis supprime `imposteur_deploy` de ton PC.
 

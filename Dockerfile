@@ -3,8 +3,9 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# --ignore-scripts : aucun script d'installation de dépendance n'est exécuté (sharp fournit ses binaires précompilés)
-RUN npm ci --omit=dev --ignore-scripts && npm rebuild sharp 2>/dev/null || true
+# --ignore-scripts : aucun script d'installation de dépendance n'est exécuté (sharp fournit ses binaires précompilés) ;
+# --omit=dev : ni pm2 ni les outils d'analyse ne sont dans l'image. Une erreur d'installation arrête la construction (rien n'est masqué).
+RUN npm ci --omit=dev --ignore-scripts
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \

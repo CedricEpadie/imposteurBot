@@ -43,7 +43,19 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 }
 
 process.on('unhandledRejection', (e) => console.error('unhandledRejection :', e))
-process.on('uncaughtException', (e) => console.error('uncaughtException :', e))
+// Une exception non rattrapée laisse le programme dans un état incertain : on la journalise, mais si elles s'enchaînent (plus de 5 en
+// une minute) on s'arrête et Docker / pm2 redémarre le bot proprement ; les parties en cours sont reprises (V2.0).
+const crashes = []
+process.on('uncaughtException', (e) => {
+  console.error('uncaughtException :', e)
+  const now = Date.now()
+  crashes.push(now)
+  while (crashes.length && now - crashes[0] > 60_000) crashes.shift()
+  if (crashes.length > 5) {
+    console.error('❌ Trop d’exceptions non rattrapées en une minute : arrêt pour redémarrage propre.')
+    process.exit(1)
+  }
+})
 
 // Base de données (scores, parties en cours) et packs de mots
 try {

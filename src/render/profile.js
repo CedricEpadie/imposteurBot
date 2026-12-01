@@ -1,6 +1,6 @@
 // Carte de profil d’un joueur (/imposteur stats) : bilan, rôles, séries et forme récente.
 import { C, W } from './theme.js'
-import { canvas, heading, section, t, rect, pill, bar, fit, clip, plain, emWidth } from './kit.js'
+import { canvas, heading, section, t, rect, pill, bar, fit, clip, emWidth } from './kit.js'
 import { cleanName } from '../game/players.js'
 import { count } from '../game/wording.js'
 import { titlesOf, nextChallenge, styleOf } from '../game/titles.js'

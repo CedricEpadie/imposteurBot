@@ -16,13 +16,14 @@ const FONT_DIR = fileURLToPath(new URL('../../fonts/', import.meta.url))
 const setupFonts = () => {
   if (process.env.FONTCONFIG_FILE || !fs.existsSync(FONT_DIR)) return
   try {
-    const conf = path.join(os.tmpdir(), 'imposteur-fonts.conf')
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'imposteur-fonts-')) // dossier privé (droits 700), pas de nom prévisible dans /tmp
+    const conf = path.join(work, 'fonts.conf')
     fs.writeFileSync(
       conf,
       `<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n` +
         `  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>\n` +
         `  <dir>${FONT_DIR}</dir>\n` +
-        `  <cachedir>${path.join(os.tmpdir(), 'imposteur-fontcache')}</cachedir>\n</fontconfig>\n`
+        `  <cachedir>${path.join(work, 'cache')}</cachedir>\n</fontconfig>\n`
     )
     process.env.FONTCONFIG_FILE = conf
   } catch (e) {

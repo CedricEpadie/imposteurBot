@@ -60,6 +60,13 @@ export const config = {
     weeks: Math.max(1, Math.min(13, Number(env.SEASON_WEEKS ?? 4) || 4)),
   },
 
+  // Groupes autorisés (identifiants @g.us séparés par des virgules ; vide = tous)
+  allowedGroups: String(env.ALLOWED_GROUPS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (s.includes('@') ? s : `${s}@g.us`)),
+
   // Résumé des nouveautés publié une fois par groupe après chaque mise à jour (ANNOUNCE_UPDATES=0 pour désactiver)
   announceUpdates: !['0', 'false', 'non', 'no'].includes(String(env.ANNOUNCE_UPDATES ?? '1').toLowerCase()),
 

@@ -22,5 +22,6 @@ export const onCooldown = (id, seconds) => {
   const now = Date.now()
   if ((simple.get(id) || 0) > now) return true
   simple.set(id, now + seconds * 1000)
+  if (simple.size > 2000) for (const [k, until] of simple) if (until <= now) simple.delete(k)
   return false
 }

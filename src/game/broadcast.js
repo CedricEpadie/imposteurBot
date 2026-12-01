@@ -2,6 +2,7 @@
 // `say` ne lève pas d'erreur : un envoi raté renvoie null. Une annonce n'est donc marquée « faite » que si elle est vraiment partie,
 // sinon elle est retentée un peu plus tard, et un groupe en échec n'empêche jamais les suivants.
 import { sleep, jitterMs } from '../core/utils.js'
+import { isGroupAllowed } from '../core/allowed.js'
 
 export const MAX_TRIES = 8 // au-delà, on arrête d'insister jusqu'au prochain redémarrage (bot retiré du groupe, par exemple)
 export const RETRY_STEP_MS = 2 * 60_000 // après n échecs, nouvel essai au plus tôt dans n × 2 min (plafonné à 10 min)
@@ -11,6 +12,7 @@ export const resetTries = () => tries.clear()
 
 // Lance send() pour un groupe ; vrai seulement si le message est parti (send() renvoie une valeur « vraie » ou lève une erreur sinon).
 export const deliver = async (group, label, send) => {
+  if (!isGroupAllowed(group)) return false // groupe non autorisé : aucune annonce
   const k = `${label}|${group}`
   const { n = 0, next = 0 } = tries.get(k) || {}
   if (n >= MAX_TRIES || Date.now() < next) return false

@@ -101,6 +101,11 @@ const MIGRATIONS = [
   -- v2.1 : pack de mots de chaque partie (NULL pour les parties d'avant : elles ne comptent pas dans les spécialités)
   ALTER TABLE results ADD COLUMN pack TEXT;
   `,
+  `
+  -- v2.5.2 : une partie ne peut être enregistrée qu'une fois par joueur (un éventuel doublon ne compterait pas deux fois)
+  DELETE FROM results WHERE id NOT IN (SELECT MIN(id) FROM results GROUP BY group_jid, game_id, num);
+  CREATE UNIQUE INDEX idx_results_game_player ON results (group_jid, game_id, num);
+  `,
 ]
 
 let db = null

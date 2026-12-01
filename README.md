@@ -34,7 +34,7 @@ Node.js **≥ 22.13** requis.
 npm ci
 cp .env.example .env
 npm run dev          # 1re connexion au premier plan (QR) ; Ctrl+C après « ✅ Bot connecté »
-npm start            # lancement en arrière-plan avec pm2 (installé avec le projet)
+npm start            # lancement en arrière-plan avec pm2 (installé avec le projet, hors image Docker)
 npm run status       # état     |  npm run logs  # journaux  |  npm run restart / stop / delete
 npx pm2 startup      # redémarrage automatique au boot : copie la commande sudo affichée, puis :  npm start && npx pm2 save
 ```
@@ -433,3 +433,17 @@ Chaque catégorie de chaque pack a été complétée (627 paires au total, contr
 - **Tirage des mots** (`game/words.js`) : on tire d'abord un **pack** (même chance pour tous, quel que soit leur nombre de catégories ou de paires ; jamais le même que l'un des 2 derniers), puis une catégorie du pack (hors les 3 dernières), puis une paire (équilibrage inchangé). Avant, la catégorie était tirée parmi toutes celles de tous les packs : les packs riches en catégories (Jeux vidéo, Anime, Foot, Musique : 4 chacun) sortaient bien plus que Base, Douala ou Yaoundé.
 - **Déploiement immédiat** : le workflow n’attend plus la fin des parties. Dès le push : construction de l'image, `docker compose up -d`. Les parties en cours sont gelées puis reprises avec leur temps restant (V2.0). `scripts/wait-idle.mjs` et le verrou `.maintenance` ne sont plus utilisés par le workflow (ils restent disponibles à la main).
 - **Annonce des nouveautés** : 20 s après le démarrage, puis vérification toutes les 2 minutes (au lieu de 30) ; un groupe en pleine partie reçoit l'annonce dès la fin de la partie. En cas d'échec d'envoi : nouvel essai après 2, 4, 6, 8 puis 10 minutes (8 essais au plus).
+
+## v2.5.1 — audit de sécurité et de qualité
+
+Voir `docs/AUDIT.md` : `sharp` 0.35.6 et `pm2` retiré de la production (0 vulnérabilité), `ALLOWED_GROUPS` (liste blanche de groupes, facultative), messages et pseudos bornés, arrêt propre après des exceptions en rafale, durcissement Docker (`no-new-privileges`, `cap_drop`), ESLint (`npm run lint`, aussi exécuté par le workflow), empreinte SSH facultative (`SSH_FINGERPRINT`).
+
+## v2.5.3 — correctif connexion (erreur 405, pas de QR)
+
+WhatsApp a relevé sa version minimale de WhatsApp Web : Baileys 7.0.0-rc14 annonçait encore l'ancienne et se
+faisait refuser (`connexion fermée (code 405)`, aucun QR code). Le bot lit désormais la version **en direct**
+(`fetchLatestWaWebVersion`) et ne se rabat sur celle de Baileys qu'en cas d'échec. Aucun changement de données.
+
+## v2.5.2 — revue de code
+
+Voir `docs/REVUE.md` : index unique sur les résultats (migration 9 automatique), annonces de fin de partie isolées, reconnexion qui réessaie toujours, `/groupe` plus léger, remise à zéro atomique.
