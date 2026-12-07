@@ -4,7 +4,7 @@ import { pointsOf } from '../game/scoring.js'
 import { getMode } from '../game/modes/index.js'
 import { ie } from '../game/wording.js'
 import { C, W } from './theme.js'
-import { canvas, heading, section, t, rect, pill, wrapPx, plain } from './kit.js'
+import { canvas, heading, section, t, rect, pill, wrapPx, plain, fit } from './kit.js'
 
 // totals = Map(numéro → total de points du joueur après la partie)
 export const summarySvg = (g, winner, reason, totals = new Map()) => {

@@ -3,7 +3,7 @@ import { config } from '../config.js'
 import { impostersRule } from '../game/wording.js'
 import { listModes } from '../game/modes/index.js'
 import { C, W } from './theme.js'
-import { canvas, heading, section, t, rect, badge, wrapPx } from './kit.js'
+import { canvas, heading, section, t, rect, badge, pill, wrapPx } from './kit.js'
 
 // Contenu des règles en données (texte brut), séparé du dessin pour être testé et modifié facilement
 export const rulesData = () => {

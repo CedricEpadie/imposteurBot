@@ -11,7 +11,7 @@ import { getMode, modeUsage } from '../modes/index.js'
 import { setupGame } from '../round.js'
 import { activePackIds } from '../words.js'
 import { distributeRoles } from './distribution.js'
-import { pl, impostersRule } from '../wording.js'
+import { count, pl, impostersRule } from '../wording.js'
 import { host } from '../voice.js'
 
 const P = config.prefix

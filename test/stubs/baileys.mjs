@@ -41,6 +41,5 @@ export default function makeWASocket() {
 export const useMultiFileAuthState = async () => ({ state: { creds: { registered: true } }, saveCreds() {} })
 export const DisconnectReason = { loggedOut: 401 }
 export const fetchLatestBaileysVersion = async () => ({ version: [2, 0, 0] })
-export const fetchLatestWaWebVersion = async () => ({ version: [2, 0, 1], isLatest: true })
 export const Browsers = { ubuntu: () => ['Ubuntu', 'Chrome', '1'] }
 export const normalizeMessageContent = (m) => m

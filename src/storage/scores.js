@@ -17,15 +17,14 @@ const FIELDS = ['votes', 'right', 'wrong', 'received', 'abstain', 'talk', 'clues
 // Enregistre une partie terminée. rows = [{ num, jid, name, role, won, points, ...comportement }]
 export const recordGame = (groupJid, gameId, rows, now = Date.now()) => {
   const db = getDb()
-  // INSERT OR IGNORE + index unique (migration 9) : enregistrer deux fois la même partie ne double jamais les points
+  const last = Number(getSetting(groupJid, 'last_game_ts', 0))
+  if (!last || now - last > GAP_MS()) setSetting(groupJid, 'session_start', now) // nouvelle session
+  setSetting(groupJid, 'last_game_ts', now)
   const insert = db.prepare(
-    `INSERT OR IGNORE INTO results (game_id, group_jid, num, jid, name, role, won, points, ts, pack, ${FIELDS.join(', ')}, tracking) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => '?').join(', ')}, ${TRACKING})`
+    `INSERT INTO results (game_id, group_jid, num, jid, name, role, won, points, ts, pack, ${FIELDS.join(', ')}, tracking) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => '?').join(', ')}, ${TRACKING})`
   )
   db.exec('BEGIN')
   try {
-    const last = Number(getSetting(groupJid, 'last_game_ts', 0))
-    if (!last || now - last > GAP_MS()) setSetting(groupJid, 'session_start', now) // nouvelle session
-    setSetting(groupJid, 'last_game_ts', now)
     for (const r of rows) insert.run(gameId, groupJid, r.num, r.jid, r.name || null, r.role, r.won ? 1 : 0, r.points, now, r.pack || null, ...FIELDS.map((f) => r[f] || 0))
     db.exec('COMMIT')
   } catch (e) {
@@ -269,26 +268,21 @@ export const sessionRanking = (groupJid, limit = 10, now = Date.now()) => {
 export const withPeers = (all, num) => (all.has(num) ? { ...all.get(num), peers: [...all.values()] } : null)
 export const playerStats = (groupJid, num, { period = 'global', week = weekKey() } = {}) => withPeers(groupStats(groupJid, period === 'week' ? weekWindow(week) : {}), num)
 
-// Réglages liés aux scores, effacés avec eux (une seule liste : plus de risque d'en oublier un d'un côté)
-const SCORE_SETTINGS = "(key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch', 'saison_closed') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key LIKE 'defi:%' OR key LIKE 'prestige:%' OR key LIKE 'style:%')"
-
 // Efface les scores d’un groupe (ou de tous si groupJid = null). Retourne le nombre de lignes supprimées.
 export const resetScores = (groupJid = null) => {
   const db = getDb()
-  const where = groupJid ? 'WHERE group_jid = ?' : ''
-  const args = groupJid ? [groupJid] : []
-  db.exec('BEGIN')
-  try {
-    db.prepare(`DELETE FROM settings WHERE ${groupJid ? 'group_jid = ? AND ' : ''}${SCORE_SETTINGS}`).run(...args)
-    db.prepare(`DELETE FROM accusations ${where}`).run(...args)
-    db.prepare(`DELETE FROM bets ${where}`).run(...args)
-    const n = Number(db.prepare(`DELETE FROM results ${where}`).run(...args).changes)
-    db.exec('COMMIT')
-    return n
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
+  if (groupJid) {
+    db.prepare("DELETE FROM settings WHERE group_jid = ? AND (key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%' OR key LIKE 'prestige:%')").run(groupJid)
+    db.prepare('DELETE FROM accusations WHERE group_jid = ?').run(groupJid)
+    db.prepare('DELETE FROM bets WHERE group_jid = ?').run(groupJid)
+    db.prepare("DELETE FROM settings WHERE group_jid = ? AND key LIKE 'style:%'").run(groupJid)
+    return Number(db.prepare('DELETE FROM results WHERE group_jid = ?').run(groupJid).changes)
   }
+  db.exec("DELETE FROM settings WHERE key IN ('session_start', 'last_game_ts', 'season_announced', 'week_reminded', 'rematch') OR key LIKE 'season_champ:%' OR key LIKE 'saison_champ:%' OR key = 'saison_closed' OR key LIKE 'defi:%' OR key LIKE 'prestige:%'")
+  db.exec('DELETE FROM accusations')
+  db.exec('DELETE FROM bets')
+  db.exec("DELETE FROM settings WHERE key LIKE 'style:%'")
+  return Number(db.prepare('DELETE FROM results').run().changes)
 }
 
 // Classement par camp (« imposteur » ou « civil ») depuis le début : taux de victoire dans ce camp, au moins `min` parties.

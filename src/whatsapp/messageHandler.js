@@ -6,10 +6,8 @@ import { senderOf } from './identity.js'
 import { handleCommand } from '../commands/router.js'
 import { handleGameText } from '../game/phases/index.js'
 import { getGame } from '../game/store.js'
-import { isGroupAllowed } from '../core/allowed.js'
 
 const P = config.prefix
-export const MAX_TEXT = 1000
 
 // WhatsApp peut renvoyer des messages déjà reçus (reconnexion, resynchronisation) : un indice ne doit pas compter deux fois.
 const SEEN_TTL_MS = 10 * 60_000
@@ -33,17 +31,15 @@ export const onMessage = async (m) => {
   if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) return
 
   const c = normalizeMessageContent(m.message)
-  let text = String(
+  const text = String(
     c?.conversation || c?.extendedTextMessage?.text || c?.imageMessage?.caption || c?.videoMessage?.caption || ''
   ).trim()
   if (!text) return
-  if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT) // un message démesuré n'a rien à faire dans le jeu : on le tronque
   if (m.key.fromMe && isOwnEcho(text)) return // textes envoyés par le bot lui-même
 
   const me = senderOf(m)
   if (!me) return
   const isGroup = chat.endsWith('@g.us')
-  if (isGroup && !isGroupAllowed(chat)) return // ALLOWED_GROUPS : le bot ignore les groupes non listés
   const mentioned = c?.extendedTextMessage?.contextInfo?.mentionedJid || []
 
   if (text.startsWith(P)) return handleCommand(chat, isGroup, me, text, mentioned)

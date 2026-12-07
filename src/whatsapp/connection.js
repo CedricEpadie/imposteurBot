@@ -2,8 +2,8 @@
 import fs from 'node:fs'
 import makeWASocket, {
   useMultiFileAuthState,
+  DisconnectReason,
   fetchLatestBaileysVersion,
-  fetchLatestWaWebVersion,
   Browsers,
 } from '@whiskeysockets/baileys'
 import pino from 'pino'
@@ -24,43 +24,15 @@ let attempts = 0 // échecs de connexion consécutifs (délai croissant)
 let generation = 0 // numéro de la connexion active : les événements d’une ancienne connexion sont ignorés
 let reconnectTimer = null
 
-// Relance la connexion dans `delayMs` ; si le démarrage échoue (réseau, fichiers de session…), on réessaie au lieu de rester déconnecté
-const scheduleReconnect = (delayMs) =>
-  setTimeout(() => {
-    startConnection().catch((e) => {
-      attempts++
-      const wait = Math.min(60_000, 5_000 * attempts)
-      console.error(`[imposteur] reconnexion impossible (${e.message}), nouvel essai dans ${Math.round(wait / 1000)} s`)
-      clearTimeout(reconnectTimer)
-      reconnectTimer = scheduleReconnect(wait)
-    })
-  }, delayMs)
-
-// Version de WhatsApp Web annoncée à WhatsApp. WhatsApp refuse (erreur 405, aucun QR) une version trop ancienne ;
-// la constante de Baileys peut être en retard, donc on interroge d’abord WhatsApp Web en direct, puis on se rabat sur Baileys.
-const resolveWaVersion = async () => {
-  try {
-    const live = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) })
-    if (live?.isLatest && Array.isArray(live.version)) {
-      console.log(`[imposteur] version WhatsApp Web : ${live.version.join('.')}`)
-      return live.version
-    }
-  } catch (e) {
-    console.warn('Version WhatsApp Web en direct introuvable :', e.message)
-  }
-  try {
-    const { version } = await fetchLatestBaileysVersion()
-    return version
-  } catch (e) {
-    console.warn('Version WhatsApp Web introuvable, version par défaut utilisée :', e.message)
-    return undefined
-  }
-}
-
 export const startConnection = async () => {
   const { state, saveCreds } = await useMultiFileAuthState(authDir)
 
-  const version = await resolveWaVersion()
+  let version
+  try {
+    ;({ version } = await fetchLatestBaileysVersion())
+  } catch (e) {
+    console.warn('Version WhatsApp Web introuvable, version par défaut utilisée :', e.message)
+  }
 
   const current = makeWASocket({
     version,
@@ -129,7 +101,7 @@ export const startConnection = async () => {
         console.warn(`⚠️ ${plan.note} — reconnexion dans ${Math.round(plan.delayMs / 1000)} s (essai ${attempts})`)
       }
       clearTimeout(reconnectTimer)
-      reconnectTimer = scheduleReconnect(plan.delayMs)
+      reconnectTimer = setTimeout(() => startConnection().catch((e) => console.error('[imposteur] reconnexion :', e)), plan.delayMs)
     }
   })
 

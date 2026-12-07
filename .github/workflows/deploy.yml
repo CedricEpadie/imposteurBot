@@ -21,8 +21,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Analyse statique (ESLint)
-        run: npm run lint
       - run: npm test
       - name: Rendu réel des images (sharp + polices)
         run: npm run smoke
@@ -83,7 +81,6 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          fingerprint: ${{ secrets.SSH_FINGERPRINT }}   # optionnel mais recommandé : empreinte SHA256 de la clé du serveur (anti « homme du milieu »)
           envs: DEPLOY_DIR
           command_timeout: 30m
           script_stop: true

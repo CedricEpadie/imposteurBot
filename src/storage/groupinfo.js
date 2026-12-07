@@ -1,7 +1,7 @@
 // Carte d'identité d'un groupe : parties jouées, taux de victoire de l'imposteur, jour et heure favoris, pack favori, style dominant.
 // Différent du panthéon (/records), qui ne garde que les records individuels. Heure locale du serveur (variable TZ).
 import { getDb } from './db.js'
-import { groupStats, withPeers } from './scores.js'
+import { groupStats, playerStats } from './scores.js'
 import { styleOf } from '../game/titles.js'
 import { MIN_GAMES } from '../game/style.js'
 import { packName } from './packstats.js'
@@ -65,7 +65,7 @@ export const groupIdentity = (groupJid) => {
   const names = new Map()
   for (const s of stats.values()) {
     if (s.games < MIN_GAMES) continue
-    const nick = styleOf(withPeers(stats, s.num)).nickname
+    const nick = styleOf(playerStats(groupJid, s.num)).nickname
     if (nick) names.set(nick, (names.get(nick) || 0) + 1)
   }
   const style = [...names].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0] || null

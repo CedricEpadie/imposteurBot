@@ -9,7 +9,6 @@ import { getGame } from './store.js'
 import { say } from '../whatsapp/messenger.js'
 import { participatingGroups } from '../whatsapp/groups.js'
 import { deliver, betweenGroups } from './broadcast.js'
-import { isGroupAllowed } from '../core/allowed.js'
 import { CHANGELOG, compareVersions } from '../content/changelog.js'
 
 const MAX_ENTRIES = 3
@@ -28,7 +27,7 @@ export const announceUpdates = async ({ current = appVersion(), pause = true, lo
   if (!config.announceUpdates || !/^\d/.test(current)) return 0
   let sent = 0
   // groupes qui ont joué + tous les groupes où le bot est présent (même sans partie terminée)
-  const groups = [...new Set([...knownGroups(), ...(await participatingGroups())])].filter(isGroupAllowed)
+  const groups = [...new Set([...knownGroups(), ...(await participatingGroups())])]
   for (const group of groups) {
     const seen = getSetting(group, 'changelog_seen')
     if (seen !== null && compareVersions(seen, current) >= 0) continue
